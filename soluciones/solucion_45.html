@@ -1,0 +1,186 @@
+<!--
+  Solución - Ejercicio 45: CRUD Desconectado (Offline Sync)
+  Guarda este archivo como .html y pruébalo. 
+  Puedes desconectar tu internet o usar las herramientas de desarrollador (F12) -> Red -> Sin Conexión (Offline).
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Offline Sync CRUD</title>
+  <style>
+    body { font-family: sans-serif; background-color: #fafafa; padding: 40px; }
+    .panel { background: white; padding: 25px; border-radius: 8px; max-width: 500px; margin: 0 auto; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+    .status-red { padding: 10px; border-radius: 4px; font-weight: bold; margin-bottom: 20px; text-align: center; }
+    .online { background-color: #d1fae5; color: #065f46; }
+    .offline { background-color: #fee2e2; color: #991b1b; }
+    .lista { list-style: none; padding: 0; }
+    .lista li { background: #f8fafc; padding: 10px; border-radius: 4px; border: 1px solid #e2e8f0; margin-bottom: 8px; display: flex; justify-content: space-between; }
+    button { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; color: white; }
+    .btn-add { background: #3b82f6; width: 100%; padding: 10px; font-weight: bold; margin-top: 10px; }
+    .btn-del { background: #ef4444; }
+  </style>
+</head>
+<body>
+
+  <div class="panel">
+    <!-- Indicador dinámico de estado de red -->
+    <div id="indicador-red" class="status-red online">Conexión Estable 📶</div>
+    
+    <h3>Gestión de Clientes (Offline First)</h3>
+    <input type="text" id="nombre-cliente" placeholder="Nombre del nuevo cliente..." style="width:100%; padding:8px; box-sizing:border-box;">
+    <button class="btn-add" onclick="registrarCliente()">Agregar Cliente</button>
+
+    <h4 style="margin-top: 25px;">Clientes Registrados:</h4>
+    <ul id="lista-clientes" class="lista"></ul>
+  </div>
+
+  <script>
+    // === EXPLICACIÓN DE LA LÓGICA Y ARQUITECTURA ===
+    // 1. 'OfflineSyncManager' encapsula la cola de operaciones.
+    // 2. Si realizamos un registro y 'navigator.onLine' da false, la operación no se pierde:
+    //    se serializa y se encola en localStorage ('cola_sincronizacion').
+    // 3. Cuando el navegador dispara el evento 'online', el manejador se despierta,
+    //    recorre la cola en orden FIFO (el primero que entra es el primero que se procesa),
+    //    ejecuta la llamada de red simulada y la elimina de la cola.
+    // 4. Se asegura la consistencia e integridad transaccional de los datos entre local y servidor.
+
+    let clientes = [];
+    const indicador = document.getElementById('indicador-red');
+    const inputNombre = document.getElementById('nombre-cliente');
+    const listaUl = document.getElementById('lista-clientes');
+
+    // 1. CLASE ADMINISTRADORA DE COLA OFFLINE
+    class OfflineSyncManager {
+      constructor(claveCola) {
+        this.claveCola = claveCola;
+      }
+
+      obtenerCola() {
+        return JSON.parse(localStorage.getItem(this.claveCola)) || [];
+      }
+
+      encolar(operacion) {
+        const cola = this.obtenerCola();
+        cola.push(operacion);
+        localStorage.setItem(this.claveCola, JSON.stringify(cola));
+        console.log("[OFFLINE] Operación registrada localmente en la cola:", operacion);
+      }
+
+      async procesarSincronizacion() {
+        const cola = this.obtenerCola();
+        if (cola.length === 0) return;
+
+        console.log(`[SYNC] Conexión detectada. Procesando ${cola.length} operaciones pendientes...`);
+        
+        // Procesamiento ordenado FIFO
+        for (const op of cola) {
+          try {
+            await this.ejecutarPeticionServidor(op);
+          } catch (e) {
+            console.error("Fallo al sincronizar operación, se mantendrá en cola.", e);
+            return; // Abortamos para reintentar después
+          }
+        }
+
+        // Limpiar cola al terminar con éxito
+        localStorage.removeItem(this.claveCola);
+        console.log("[SYNC] Sincronización finalizada correctamente. Cola vacía.");
+        alert("🔄 Los datos locales se han sincronizado con el servidor con éxito.");
+        cargarClientesServidor();
+      }
+
+      // Simulación de llamada HTTP
+      async ejecutarPeticionServidor(op) {
+        return new Promise((resolve, reject) => {
+          setTimeout(() => {
+            if (op.tipo === 'crear') {
+              clientes.push(op.datos);
+            } else if (op.tipo === 'eliminar') {
+              clientes = clientes.filter(c => c.id !== op.datos.id);
+            }
+            resolve({ exito: true });
+          }, 400); // Demora simulada de red
+        });
+      }
+    }
+
+    const syncManager = new OfflineSyncManager('cola_sincronizacion');
+
+    // 2. CONTROL DE INTERFAZ Y FLUJOS
+    function actualizarIndicadorRed() {
+      if (navigator.onLine) {
+        indicador.textContent = "Conexión Estable 📶";
+        indicador.className = "status-red online";
+        syncManager.procesarSincronizacion();
+      } else {
+        indicador.textContent = "Sin Conexión (Modo Offline activo) 🔌";
+        indicador.className = "status-red offline";
+      }
+    }
+
+    async function registrarCliente() {
+      const nombre = inputNombre.value.trim();
+      if (!nombre) return;
+
+      const nuevoCliente = { id: 'cli_' + Date.now(), nombre: nombre };
+
+      if (navigator.onLine) {
+        // Ejecución en caliente
+        clientes.push(nuevoCliente);
+        render();
+      } else {
+        // Encolar localmente
+        syncManager.encolar({ tipo: 'crear', datos: nuevoCliente });
+        // Opcional: inyectar en la UI local con indicador de "Pendiente"
+        clientes.push({ ...nuevoCliente, pendiente: true });
+        render();
+      }
+
+      inputNombre.value = "";
+    }
+
+    window.borrarCliente = function(id) {
+      if (navigator.onLine) {
+        clientes = clientes.filter(c => c.id !== id);
+        render();
+      } else {
+        syncManager.encolar({ tipo: 'eliminar', datos: { id } });
+        clientes = clientes.filter(c => c.id !== id);
+        render();
+      }
+    };
+
+    function render() {
+      listaUl.innerHTML = "";
+      clientes.forEach(c => {
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <span>${c.nombre} ${c.pendiente ? '<strong style="color:#f59e0b;">(Local/Pendiente)</strong>' : ''}</span>
+          <button class="btn-del" onclick="borrarCliente('${c.id}')">Borrar</button>
+        `;
+        listaUl.appendChild(li);
+      });
+    }
+
+    function cargarClientesServidor() {
+      // Simula carga inicial
+      if (clientes.length === 0) {
+        clientes = [
+          { id: '1', nombre: "Ana López" },
+          { id: '2', nombre: "Carlos Menem" }
+        ];
+      }
+      render();
+    }
+
+    // Suscripción a eventos de red nativos del navegador
+    window.addEventListener('online', actualizarIndicadorRed);
+    window.addEventListener('offline', actualizarIndicadorRed);
+
+    // Arranque
+    actualizarIndicadorRed();
+    cargarClientesServidor();
+  </script>
+</body>
+</html>

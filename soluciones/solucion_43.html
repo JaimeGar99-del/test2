@@ -1,0 +1,193 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!--
+  Solución - Ejercicio 43: SPA Modular Orientada a Objetos con Ciclo de Vida
+  Guarda este archivo como .html y navega entre las páginas revisando la consola de desarrollo.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>SPA Modular - Ciclo de Vida</title>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; margin: 0; background-color: #f8fafc; }
+    nav { background-color: #0f172a; padding: 15px; text-align: center; }
+    nav a { color: white; margin: 0 15px; text-decoration: none; font-weight: bold; }
+    nav a:hover { color: #38bdf8; }
+    .app-viewport { max-width: 800px; margin: 40px auto; padding: 25px; background: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+    .btn-action { padding: 8px 12px; background: #3b82f6; color: white; border: none; border-radius: 4px; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a href="#/dashboard">Dashboard (Polling Activo)</a>
+    <a href="#/settings">Settings (Configuración)</a>
+  </nav>
+
+  <div id="app" class="app-viewport">Cargando aplicación...</div>
+
+  <script>
+    // === EXPLICACIÓN DE LA LÓGICA Y ARQUITECTURA ===
+    // 1. Clase Base (BasePage): Define el contrato del ciclo de vida que toda vista debe cumplir.
+    // 2. DashboardPage: Crea un intervalo repetitivo (polling) y agrega un manejador de eventos dinámico.
+    //    Si navegamos fuera sin destruir el componente, el intervalo continuará ejecutándose eternamente
+    //    en segundo plano, consumiendo RAM y procesador (Fuga de Memoria).
+    // 3. El enrutador intercepta el cambio de hash, invoca 'destroy()' en la instancia activa anterior
+    //    (la cual limpia el setInterval usando clearInterval y desvincula listeners) y luego monta la nueva.
+    
+    // 1. Clase Base Abstracta
+    class BasePage {
+      async init() {}
+      async render() { return ''; }
+      async destroy() {}
+    }
+
+    // 2. Componente de Dashboard con ciclo de vida complejo
+    class DashboardPage extends BasePage {
+      constructor() {
+        super();
+        this.pollingId = null;
+        this.controlClic = this.gestionarClic.bind(this);
+      }
+
+      async init() {
+        console.log("[Dashboard] init() ejecutado: Preparando recursos...");
+      }
+
+      async render() {
+        console.log("[Dashboard] render() ejecutado: Generando interfaz...");
+        return `
+          <h2>Módulo de Control - Dashboard</h2>
+          <p>Métrica de Carga del Servidor: <strong id="visor-carga">Cargando...</strong></p>
+          <button id="btn-accion-dash" class="btn-action">Ejecutar Acción Local</button>
+        `;
+      }
+
+      // Este método se invoca después de inyectar el HTML en el DOM
+      vincularEventos() {
+        // Programar polling recurrente de simulación
+        this.pollingId = setInterval(() => {
+          const visor = document.getElementById('visor-carga');
+          if (visor) {
+            visor.textContent = Math.floor(Math.random() * 100) + "%";
+            console.log("[Dashboard Polling] Métrica de servidor actualizada.");
+          }
+        }, 1500);
+
+        // Vincular listener de evento
+        const btn = document.getElementById('btn-accion-dash');
+        if (btn) {
+          btn.addEventListener('click', this.controlClic);
+        }
+      }
+
+      gestionarClic() {
+        alert("¡Acción ejecutada desde el contexto del Dashboard!");
+      }
+
+      // LIMPIEZA CRÍTICA DE RECURSOS
+      async destroy() {
+        console.log("[Dashboard] destroy() ejecutado: ¡Liberando memoria!");
+        
+        // A: Cancelamos el polling recurrente
+        if (this.pollingId) {
+          clearInterval(this.pollingId);
+          this.pollingId = null;
+          console.log("  -> Polling desactivado.");
+        }
+
+        // B: Desvinculamos el listener del botón para evitar huérfanos en memoria
+        const btn = document.getElementById('btn-accion-dash');
+        if (btn) {
+          btn.removeEventListener('click', this.controlClic);
+          console.log("  -> Manejadores de eventos desvinculados.");
+        }
+      }
+    }
+
+    // 3. Componente de Configuración (Settings)
+    class SettingsPage extends BasePage {
+      async init() {
+        console.log("[Settings] init() ejecutado.");
+      }
+
+      async render() {
+        console.log("[Settings] render() ejecutado.");
+        return `
+          <h2>Configuración de la Aplicación</h2>
+          <p>Módulo estático simple. No requiere timers en segundo plano.</p>
+          <input type="text" placeholder="Idioma predeterminado">
+        `;
+      }
+
+      vincularEventos() {}
+      async destroy() {
+        console.log("[Settings] destroy() ejecutado: Nada que limpiar.");
+      }
+    }
+
+    // 4. EL ENRUTADOR SPA CON CONTROL DE CICLO DE VIDA
+    const viewport = document.getElementById('app');
+    let paginaActiva = null; // Referencia global a la instancia de la página cargada
+
+    const rutas = {
+      '#/dashboard': DashboardPage,
+      '#/settings': SettingsPage
+    };
+
+    async function enrutar() {
+      // 1. Destrucción de la página anterior
+      if (paginaActiva) {
+        await paginaActiva.destroy(); // Apaga intervals, eventos, etc.
+        paginaActiva = null;
+      }
+
+      const hash = window.location.hash || '#/dashboard';
+      const ClasePagina = rutas[hash];
+
+      if (!ClasePagina) {
+        viewport.innerHTML = "<h2>404 - Página no encontrada</h2>";
+        return;
+      }
+
+      // 2. Ciclo de Vida de Entrada de la Nueva Página
+      const nuevaInstancia = new ClasePagina();
+      await nuevaInstancia.init();
+      
+      // Inyección del markup renderizado en el viewport
+      viewport.innerHTML = await nuevaInstancia.render();
+      
+      // Vinculación de listeners de eventos tras estar insertados en el DOM
+      nuevaInstancia.vincularEventos();
+
+      // Guardamos la referencia para el próximo cambio de ruta
+      paginaActiva = nuevaInstancia;
+    }
+
+    window.addEventListener('hashchange', enrutar);
+    window.addEventListener('DOMContentLoaded', enrutar);
+  </script>
+</body>
+</html>

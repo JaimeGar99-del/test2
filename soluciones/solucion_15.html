@@ -1,0 +1,122 @@
+<!--
+  Solución - Ejercicio 15: Galería Interactiva y Manipulación de Atributos
+  Guarda este archivo como .html y pruébalo en tu navegador.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Galería de Imágenes Dinámica</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      text-align: center;
+      padding: 20px;
+      background-color: #f5f5f5;
+    }
+    .galeria-contenedor {
+      max-width: 600px;
+      margin: 0 auto;
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    #vista-principal {
+      width: 100%;
+      height: 350px;
+      object-fit: cover;
+      border-radius: 6px;
+      transition: opacity 0.2s ease-in-out;
+    }
+    #pie-foto {
+      font-size: 1.1em;
+      color: #555;
+      margin: 15px 0;
+      font-style: italic;
+    }
+    .miniaturas {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+    }
+    .miniatura {
+      width: 80px;
+      height: 80px;
+      object-fit: cover;
+      border-radius: 4px;
+      cursor: pointer;
+      border: 3px solid transparent;
+      transition: all 0.2s;
+    }
+    .miniatura:hover {
+      transform: scale(1.05);
+    }
+    .miniatura.active {
+      border-color: #3498db;
+      transform: scale(1.1);
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Visor de Paisajes Interactivo</h2>
+
+  <div class="galeria-contenedor">
+    <!-- Imagen Principal con valores por defecto -->
+    <img id="vista-principal" src="https://picsum.photos/id/10/600/350" alt="Bosque soleado">
+    <p id="pie-foto">Bosque soleado y frondoso</p>
+
+    <!-- Miniaturas -->
+    <div class="miniaturas">
+      <img class="miniatura active" 
+           src="https://picsum.photos/id/10/80/80" 
+           data-src-grande="https://picsum.photos/id/10/600/350" 
+           data-descripcion="Bosque soleado y frondoso" 
+           alt="Miniatura Bosque">
+      <img class="miniatura" 
+           src="https://picsum.photos/id/16/80/80" 
+           data-src-grande="https://picsum.photos/id/16/600/350" 
+           data-descripcion="Camino rocoso de montaña" 
+           alt="Miniatura Camino">
+      <img class="miniatura" 
+           src="https://picsum.photos/id/28/80/80" 
+           data-src-grande="https://picsum.photos/id/28/600/350" 
+           data-descripcion="Bosque neblinoso y misterioso" 
+           alt="Miniatura Niebla">
+    </div>
+  </div>
+
+  <script>
+    const vistaPrincipal = document.getElementById('vista-principal');
+    const pieFoto = document.getElementById('pie-foto');
+    const miniaturas = document.querySelectorAll('.miniatura');
+
+    miniaturas.forEach(miniatura => {
+      miniatura.addEventListener('click', (e) => {
+        // 1. Quitar la opacidad de la imagen principal para simular transición de carga
+        vistaPrincipal.style.opacity = '0.5';
+
+        // Pequeño retardo de transición visual
+        setTimeout(() => {
+          // 2. Extraer atributos de datos (dataset) de la miniatura clickeada
+          const srcGrande = e.target.dataset.srcGrande;
+          const descripcion = e.target.dataset.descripcion;
+
+          // 3. Modificar atributos en la imagen principal
+          vistaPrincipal.setAttribute('src', srcGrande);
+          vistaPrincipal.setAttribute('alt', descripcion);
+          pieFoto.textContent = descripcion;
+
+          // Recuperar opacidad
+          vistaPrincipal.style.opacity = '1';
+
+          // 4. Cambiar clase activa en las miniaturas
+          miniaturas.forEach(min => min.classList.remove('active'));
+          e.target.classList.add('active');
+        }, 150);
+      });
+    });
+  </script>
+</body>
+</html>

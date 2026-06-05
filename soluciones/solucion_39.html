@@ -1,0 +1,103 @@
+<!--
+  Solución - Ejercicio 39: Formularios Dinámicos Complejos
+  Guarda este archivo como .html y ejecútalo.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Formularios Dinámicos</title>
+  <style>
+    body { font-family: sans-serif; background-color: #f8fafc; padding: 40px; }
+    .caja { background: white; padding: 25px; border-radius: 8px; max-width: 600px; margin: 0 auto; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+    .bloque-hijo { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; background: #f1f5f9; padding: 10px; border-radius: 4px; }
+    .bloque-hijo input { padding: 8px; border: 1px solid #ccc; border-radius: 4px; flex: 1; }
+    .btn-rem { background: #ef4444; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; }
+    button.btn-secundario { background-color: #0f172a; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; margin-bottom: 15px; }
+    button.btn-submit { background-color: #3b82f6; color: white; border: none; padding: 12px; border-radius: 4px; cursor: pointer; width: 100%; font-weight: bold; font-size: 1em; }
+  </style>
+</head>
+<body>
+
+  <div class="caja">
+    <h2>Registro de Empleado y Familia</h2>
+    
+    <form id="form-registro">
+      <div style="margin-bottom:20px;">
+        <label style="display:block; margin-bottom:5px; font-weight:bold;">Nombre Completo del Empleado:</label>
+        <input type="text" id="nombre-empleado" style="width:100%; padding:10px; box-sizing:border-box; border:1px solid #ccc; border-radius:4px;" required>
+      </div>
+
+      <h4>Familiares Registrados (Máx. 4)</h4>
+      <button type="button" class="btn-secundario" id="btn-add-hijo">+ Agregar Hijo/a</button>
+      
+      <div id="contenedor-hijos"></div>
+
+      <button type="submit" class="btn-submit">Enviar Registro</button>
+    </form>
+  </div>
+
+  <script>
+    const btnAdd = document.getElementById('btn-add-hijo');
+    const contenedor = document.getElementById('contenedor-hijos');
+    const form = document.getElementById('form-registro');
+    
+    const MAX_HIJOS = 4;
+    let contadorHijos = 0;
+
+    btnAdd.addEventListener('click', () => {
+      if (contadorHijos >= MAX_HIJOS) {
+        alert(`Límite alcanzado: No puedes registrar más de ${MAX_HIJOS} hijos.`);
+        return;
+      }
+
+      contadorHijos++;
+      const divFila = document.createElement('div');
+      divFila.className = "bloque-hijo";
+      divFila.id = `hijo-bloque-${Date.now()}`;
+
+      divFila.innerHTML = `
+        <input type="text" class="input-nombre-hijo" placeholder="Nombre completo" required>
+        <input type="text" class="input-dni-hijo" placeholder="Documento ID / DNI" required>
+        <button type="button" class="btn-rem">Eliminar</button>
+      `;
+
+      divFila.querySelector('.btn-rem').addEventListener('click', () => {
+        divFila.remove();
+        contadorHijos--;
+      });
+
+      contenedor.appendChild(divFila);
+    });
+
+    form.addEventListener('submit', (e) => {
+      const inputsDni = document.querySelectorAll('.input-dni-hijo');
+      
+      if (inputsDni.length > 0) {
+        const dnisSet = new Set();
+        let dniDuplicado = false;
+
+        inputsDni.forEach(input => {
+          const dniVal = input.value.trim();
+          if (dnisSet.has(dniVal)) {
+            dniDuplicado = true;
+          }
+          dnisSet.add(dniVal);
+        });
+
+        if (dniDuplicado) {
+          e.preventDefault();
+          alert("Error de validación: Se han registrado Documentos de ID (DNI) duplicados en el listado de hijos.");
+          return;
+        }
+      }
+
+      e.preventDefault();
+      alert("¡Formulario validado y enviado con éxito! Todo correcto.");
+      contenedor.innerHTML = "";
+      contadorHijos = 0;
+      form.reset();
+    });
+  </script>
+</body>
+</html>

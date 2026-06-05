@@ -1,0 +1,115 @@
+<!--
+  Solución - Ejercicio 21: Validación de Formularios Avanzada
+  Guarda este archivo como .html y pruébalo en tu navegador.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Validación en Tiempo Real</title>
+  <style>
+    body { font-family: sans-serif; background-color: #f3f4f6; padding: 40px; }
+    .card { background: white; padding: 25px; border-radius: 8px; max-width: 400px; margin: 0 auto; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+    .campo { margin-bottom: 20px; }
+    .campo label { display: block; margin-bottom: 5px; font-weight: bold; }
+    .campo input { width: 100%; padding: 10px; box-sizing: border-box; border: 2px solid #ccc; border-radius: 4px; outline: none; transition: border-color 0.2s; }
+    
+    /* Clases de validación dinámica */
+    .campo input.valido { border-color: #10b981; }
+    .campo input.invalido { border-color: #ef4444; }
+    
+    .error-texto { color: #ef4444; font-size: 0.85em; margin-top: 5px; display: none; }
+    button { width: 100%; padding: 12px; background-color: #3b82f6; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    button:hover { background-color: #2563eb; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h3>Registro de Cuenta</h3>
+    <form id="registro-form">
+      <div class="campo">
+        <label for="email">Correo Electrónico:</label>
+        <input type="text" id="email" placeholder="nombre@correo.com">
+        <div id="err-email" class="error-texto">Formato de correo electrónico inválido.</div>
+      </div>
+      <div class="campo">
+        <label for="password">Contraseña:</label>
+        <input type="password" id="password" placeholder="Mínimo 8 caracteres, 1 número, 1 mayúscula">
+        <div id="err-password" class="error-texto">La contraseña debe tener 8+ caracteres, incluir una mayúscula y un número.</div>
+      </div>
+      <div class="campo">
+        <label for="edad">Edad:</label>
+        <input type="number" id="edad" placeholder="Edad mínima 18">
+        <div id="err-edad" class="error-texto">Debes ser mayor de 18 años para registrarte.</div>
+      </div>
+      <button type="submit">Crear Cuenta</button>
+    </form>
+  </div>
+
+  <script>
+    const form = document.getElementById('registro-form');
+    const email = document.getElementById('email');
+    const password = document.getElementById('password');
+    const edad = document.getElementById('edad');
+
+    // Patrones de expresiones regulares
+    const regexEmail = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    const regexPassword = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d\W]{8,}$/; // 8 caracteres, 1 mayus, 1 num
+
+    // Función genérica para alternar estilos de validez
+    function marcarEstado(elemento, errorElemento, esValido) {
+      if (esValido) {
+        elemento.classList.remove('invalido');
+        elemento.classList.add('valido');
+        errorElemento.style.display = 'none';
+      } else {
+        elemento.classList.remove('valido');
+        elemento.classList.add('invalido');
+        errorElemento.style.display = 'block';
+      }
+      return esValido;
+    }
+
+    // Funciones específicas de validación
+    function validarEmail() {
+      return marcarEstado(email, document.getElementById('err-email'), regexEmail.test(email.value.trim()));
+    }
+
+    function validarPassword() {
+      return marcarEstado(password, document.getElementById('err-password'), regexPassword.test(password.value));
+    }
+
+    function validarEdad() {
+      const edadVal = parseInt(edad.value, 10);
+      const esValida = !isNaN(edadVal) && edadVal >= 18;
+      return marcarEstado(edad, document.getElementById('err-edad'), esValida);
+    }
+
+    // Vinculación de eventos en tiempo real (evento input)
+    email.addEventListener('input', validarEmail);
+    password.addEventListener('input', validarPassword);
+    edad.addEventListener('input', validarEdad);
+
+    // Validación final al enviar
+    form.addEventListener('submit', (e) => {
+      // Disparamos todas las validaciones
+      const emailOk = validarEmail();
+      const passOk = validarPassword();
+      const edadOk = validarEdad();
+
+      // Bloquear envío si alguna validación da false
+      if (!emailOk || !passOk || !edadOk) {
+        e.preventDefault();
+        alert("Por favor, corrige los campos marcados en rojo antes de enviar.");
+      } else {
+        e.preventDefault(); // Detener para simulación exitosa
+        alert("¡Registro enviado con éxito! 🎉");
+        form.reset();
+        // Quitar clases dinámicas de los campos
+        [email, password, edad].forEach(el => el.classList.remove('valido'));
+      }
+    });
+  </script>
+</body>
+</html>

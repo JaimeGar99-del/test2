@@ -1,0 +1,126 @@
+<!--
+  Solución - Ejercicio 09: Estructuras Set
+  Guarda este archivo como .html y ábrelo para interactuar con la lista.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Filtros Dinámicos con Set</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background-color: #fafafa;
+    }
+    #filtros {
+      margin-bottom: 20px;
+    }
+    button {
+      padding: 8px 16px;
+      margin-right: 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      background-color: #fff;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button.active {
+      background-color: #2ecc71;
+      color: white;
+      border-color: #27ae60;
+    }
+    #lista-productos {
+      list-style: none;
+      padding: 0;
+      max-width: 400px;
+    }
+    .producto {
+      background-color: white;
+      padding: 12px;
+      margin-bottom: 8px;
+      border-radius: 4px;
+      border: 1px solid #eee;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .badge {
+      background-color: #e74c3c;
+      color: white;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 0.8em;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Filtrado Inteligente de Productos</h2>
+  
+  <div id="filtros"></div>
+
+  <ul id="lista-productos">
+    <li class="producto" data-categoria="electrónica">Laptop <span class="badge">electrónica</span></li>
+    <li class="producto" data-categoria="hogar">Lámpara LED <span class="badge">hogar</span></li>
+    <li class="producto" data-categoria="electrónica">Móvil Android <span class="badge">electrónica</span></li>
+    <li class="producto" data-categoria="libros">Libro JS <span class="badge">libros</span></li>
+    <li class="producto" data-categoria="hogar">Sartén Teflón <span class="badge">hogar</span></li>
+  </ul>
+
+  <script>
+    // 1. Obtener elementos del DOM
+    const elementosProductos = document.querySelectorAll('.producto');
+    const contenedorFiltros = document.getElementById('filtros');
+
+    // 2. Extraer categorías únicas usando un Set
+    const categoriasSet = new Set();
+    elementosProductos.forEach(elem => {
+      // dataset.categoria lee el atributo data-categoria
+      categoriasSet.add(elem.dataset.categoria);
+    });
+
+    // 3. Crear botones dinámicos de filtro
+    function inicializarFiltros() {
+      // Convertimos el Set a Array usando el operador Spread [...] para mapearlo
+      const categoriasArray = [...categoriasSet];
+      
+      let htmlBotones = `<button class="btn-filtro active" data-cat="todos">Todos</button>`;
+      
+      categoriasArray.forEach(cat => {
+        htmlBotones += `<button class="btn-filtro" data-cat="${cat}">${cat.toUpperCase()}</button>`;
+      });
+
+      contenedorFiltros.innerHTML = htmlBotones;
+
+      // 4. Agregar manejadores de eventos a los botones creados
+      const botones = document.querySelectorAll('.btn-filtro');
+      botones.forEach(boton => {
+        boton.addEventListener('click', (e) => {
+          // Remover clase 'active' de todos los botones
+          botones.forEach(b => b.classList.remove('active'));
+          // Añadir clase 'active' al botón clicado
+          e.target.classList.add('active');
+
+          const categoriaSeleccionada = e.target.dataset.cat;
+          filtrarProductos(categoriaSeleccionada);
+        });
+      });
+    }
+
+    // 5. Lógica de filtrado en el DOM
+    function filtrarProductos(categoria) {
+      elementosProductos.forEach(prod => {
+        if (categoria === 'todos' || prod.dataset.categoria === categoria) {
+          prod.style.display = 'flex'; // Muestra elemento
+        } else {
+          prod.style.display = 'none'; // Oculta elemento
+        }
+      });
+    }
+
+    // Inicializar el sistema al cargar
+    inicializarFiltros();
+  </script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!--
+  Solución - Ejercicio 06: Manipulación Dinámica del DOM con innerHTML
+  Para probar este ejercicio, guarda este archivo con extensión .html y ábrelo en tu navegador.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catálogo Dinámico de Productos</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f4f6f9;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 {
+      color: #333;
+      text-align: center;
+    }
+    .catalogo {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 20px;
+      max-width: 1200px;
+      margin: 30px auto;
+    }
+    .tarjeta {
+      background-color: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      padding: 20px;
+      text-align: center;
+      transition: transform 0.2s ease-in-out;
+    }
+    .tarjeta:hover {
+      transform: translateY(-5px);
+    }
+    .tarjeta h3 {
+      margin: 10px 0;
+      color: #2c3e50;
+    }
+    .tarjeta .precio {
+      font-size: 1.25em;
+      color: #27ae60;
+      font-weight: bold;
+      margin: 15px 0;
+    }
+    .tarjeta btn-comprar {
+      background-color: #3498db;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.9em;
+      transition: background-color 0.2s;
+    }
+    .tarjeta btn-comprar:hover {
+      background-color: #2980b9;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Catálogo Tecnológico Dinámico</h1>
+  <div id="contenedor-productos" class="catalogo"></div>
+
+  <script>
+    // 1. Array de productos
+    const productosApi = [
+      { id: 1, nombre: "Ratón Gaming", precio: 45.99 },
+      { id: 2, nombre: "Teclado RGB", precio: 89.90 },
+      { id: 3, nombre: "Auriculares Estéreo", precio: 120.00 },
+      { id: 4, nombre: "Monitor 27\" IPS", precio: 249.99 }
+    ];
+
+    // 2. Función para renderizar el catálogo
+    function renderizarCatalogo(productos, idContenedor) {
+      const contenedor = document.getElementById(idContenedor);
+      
+      // Control de existencia del elemento en el DOM
+      if (!contenedor) {
+        console.error("El contenedor especificado no existe.");
+        return;
+      }
+
+      // Variable acumuladora para evitar múltiples inserciones que afecten el rendimiento
+      let htmlAcumulado = "";
+
+      for (const producto of productos) {
+        // Concatenamos las tarjetas de producto como strings usando literales de plantilla
+        htmlAcumulado += `
+          <div class="tarjeta">
+            <h3>${producto.nombre}</h3>
+            <div class="precio">$${producto.precio.toFixed(2)}</div>
+            <button class="btn-comprar" onclick="alert('Compraste: ${producto.nombre}')">Comprar</button>
+          </div>
+        `;
+      }
+
+      // Inyección final de todo el bloque HTML en una sola operación de escritura del DOM
+      contenedor.innerHTML = htmlAcumulado;
+    }
+
+    // 3. Ejecutar la función al cargar la página
+    renderizarCatalogo(productosApi, "contenedor-productos");
+  </script>
+</body>
+</html>

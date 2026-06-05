@@ -1,0 +1,188 @@
+<!--
+  Solución - Ejercicio 46: FormBuilder Dinámico
+  Guarda este archivo como .html y pruébalo en tu navegador.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>FormBuilder Dinámico</title>
+  <style>
+    body { font-family: sans-serif; background-color: #fafafa; padding: 40px; }
+    .formulario-tarjeta { background: white; padding: 25px; border-radius: 8px; max-width: 500px; margin: 0 auto; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+    .campo { margin-bottom: 15px; }
+    .campo label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 0.9em; }
+    .campo input, .campo select { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+    .campo input.invalido { border-color: #ef4444; }
+    .err-msg { color: #ef4444; font-size: 0.8em; margin-top: 4px; display: none; }
+    .btn-submit { width: 100%; padding: 10px; background-color: #10b981; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; margin-top: 15px; }
+  </style>
+</head>
+<body>
+
+  <div class="formulario-tarjeta">
+    <h2>Registro Autogenerado</h2>
+    
+    <!-- Contenedor donde se inyectará el formulario generado -->
+    <div id="contenedor-formulario"></div>
+    
+    <button class="btn-submit" onclick="procesarFormulario()">Enviar Registro</button>
+  </div>
+
+  <script>
+    // === EXPLICACIÓN DE LA LÓGICA Y ARQUITECTURA ===
+    // 1. 'FormBuilder' recibe una especificación declarativa (esquema JSON) de los campos.
+    // 2. El método 'build()' recorre el esquema y utiliza 'document.createElement' para crear los
+    //    elementos de forma limpia, previniendo riesgos de inyección XSS.
+    // 3. Integra dinámicamente un event listener 'input' que ejecuta validaciones personalizadas
+    //    basadas en expresiones regulares definidas en la configuración JSON.
+    // 4. Esto permite cambiar toda la interfaz del formulario en producción simplemente modificando
+    //    el JSON que viene de la API, sin alterar una sola línea de código JavaScript de UI.
+
+    // 1. Esquema JSON de Configuración
+    const esquemaFormulario = [
+      {
+        id: 'nombre',
+        tipo: 'text',
+        label: 'Nombre de Usuario',
+        placeholder: 'Ej. anagomez',
+        requerido: true,
+        validacion: /^[a-zA-Z0-9_]{4,15}$/,
+        errorMsg: 'El nombre de usuario debe ser alfanumérico entre 4 y 15 caracteres.'
+      },
+      {
+        id: 'email',
+        tipo: 'email',
+        label: 'Correo Institucional',
+        placeholder: 'correo@empresa.com',
+        requerido: true,
+        validacion: /^[a-zA-Z0-9._%+-]+@empresa\.com$/, // Forzado a dominio de empresa
+        errorMsg: 'Debe ser un correo corporativo válido (@empresa.com).'
+      },
+      {
+        id: 'rol',
+        tipo: 'select',
+        label: 'Rol de Trabajo',
+        opciones: ['Desarrollador', 'Diseñador UI/UX', 'Administrador'],
+        requerido: true
+      }
+    ];
+
+    // 2. Clase FormBuilder
+    class FormBuilder {
+      constructor(esquema) {
+        this.esquema = esquema;
+        this.elementosForm = new Map(); // Guarda referencias id -> inputNode
+      }
+
+      build(idContenedor) {
+        const contenedor = document.getElementById(idContenedor);
+        contenedor.innerHTML = ""; // Limpieza de seguridad
+
+        this.esquema.forEach(campo => {
+          const divCampo = document.createElement('div');
+          divCampo.className = "campo";
+
+          // Crear Label
+          const label = document.createElement('label');
+          label.textContent = campo.label;
+          label.setAttribute('for', campo.id);
+          divCampo.appendChild(label);
+
+          // Crear Input o Select
+          let input;
+          if (campo.tipo === 'select') {
+            input = document.createElement('select');
+            campo.opciones.forEach(op => {
+              const opt = document.createElement('option');
+              opt.value = op.toLowerCase();
+              opt.textContent = op;
+              input.appendChild(opt);
+            });
+          } else {
+            input = document.createElement('input');
+            input.setAttribute('type', campo.tipo);
+            input.setAttribute('placeholder', campo.placeholder || '');
+          }
+
+          input.id = campo.id;
+          divCampo.appendChild(input);
+
+          // Crear Div de Error si aplica validación
+          if (campo.validacion) {
+            const errDiv = document.createElement('div');
+            errDiv.className = "err-msg";
+            errDiv.id = `err-${campo.id}`;
+            errDiv.textContent = campo.errorMsg;
+            divCampo.appendChild(errDiv);
+
+            // Validar en tiempo real (evento input)
+            input.addEventListener('input', () => {
+              this.validarCampo(input, campo.validacion, errDiv);
+            });
+          }
+
+          contenedor.appendChild(divCampo);
+          this.elementosForm.set(campo.id, input);
+        });
+      }
+
+      validarCampo(nodo, regex, nodoError) {
+        const esValido = regex.test(nodo.value.trim());
+        if (esValido) {
+          nodo.classList.remove('invalido');
+          nodoError.style.display = 'none';
+        } else {
+          nodo.classList.add('invalido');
+          nodoError.style.display = 'block';
+        }
+        return esValido;
+      }
+
+      obtenerDatos() {
+        const datos = {};
+        let esValido = true;
+
+        this.esquema.forEach(campo => {
+          const nodo = this.elementosForm.get(campo.id);
+          const valor = nodo.value.trim();
+
+          // Comprobar requerido
+          if (campo.requerido && !valor) {
+            esValido = false;
+            nodo.classList.add('invalido');
+          }
+
+          // Comprobar regex
+          if (campo.validacion && !campo.validacion.test(valor)) {
+            esValido = false;
+            nodo.classList.add('invalido');
+            const errDiv = document.getElementById(`err-${campo.id}`);
+            if (errDiv) errDiv.style.display = 'block';
+          }
+
+          datos[campo.id] = valor;
+        });
+
+        if (!esValido) throw new Error("Existen campos incompletos o con formatos incorrectos.");
+        return datos;
+      }
+    }
+
+    // Instanciar constructor de formulario
+    const builder = new FormBuilder(esquemaFormulario);
+    builder.build('contenedor-formulario');
+
+    // Procesar datos
+    function procesarFormulario() {
+      try {
+        const resultado = builder.obtenerDatos();
+        console.log("Datos obtenidos del formulario dinámico:", resultado);
+        alert("🎉 Registro Exitoso:\n" + JSON.stringify(resultado, null, 2));
+      } catch (error) {
+        alert("⚠️ Fallo en el formulario: " + error.message);
+      }
+    }
+  </script>
+</body>
+</html>

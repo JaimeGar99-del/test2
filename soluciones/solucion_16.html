@@ -1,0 +1,168 @@
+<!--
+  Solución - Ejercicio 16: Consumo de API REST con Axios
+  Guarda este archivo como .html y ejecútalo en tu navegador.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Blog con Axios</title>
+  <!-- Importamos Axios mediante CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 600px;
+      margin: 40px auto;
+      background-color: #fcfcfc;
+      padding: 0 20px;
+    }
+    .seccion {
+      background: white;
+      padding: 20px;
+      margin-bottom: 20px;
+      border-radius: 6px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .form-grupo {
+      margin-bottom: 15px;
+    }
+    .form-grupo label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+    .form-grupo input, .form-grupo textarea {
+      width: 100%;
+      padding: 8px;
+      box-sizing: border-box;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    button {
+      background-color: #34495e;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover { background-color: #2c3e50; }
+    .post {
+      border-bottom: 1px solid #eee;
+      padding: 15px 0;
+    }
+    .post:last-child { border: none; }
+    .post h4 {
+      margin: 0 0 5px 0;
+      color: #2980b9;
+    }
+    .post p { margin: 0; color: #555; font-size: 0.95em; }
+    .badge {
+      background-color: #27ae60;
+      color: white;
+      padding: 2px 6px;
+      font-size: 0.75em;
+      border-radius: 3px;
+      display: inline-block;
+      margin-bottom: 5px;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Mini Blog Tecnológico</h2>
+
+  <!-- Formulario para agregar post -->
+  <div class="seccion">
+    <h3>Nueva Publicación</h3>
+    <form id="form-post">
+      <div class="form-grupo">
+        <label for="titulo">Título:</label>
+        <input type="text" id="titulo" required>
+      </div>
+      <div class="form-grupo">
+        <label for="cuerpo">Contenido:</label>
+        <textarea id="cuerpo" rows="3" required></textarea>
+      </div>
+      <button type="submit">Publicar</button>
+    </form>
+  </div>
+
+  <!-- Contenedor del listado -->
+  <div class="seccion">
+    <h3>Publicaciones Recientes</h3>
+    <div id="posts-contenedor">Cargando publicaciones...</div>
+  </div>
+
+  <script>
+    const postsContenedor = document.getElementById('posts-contenedor');
+    const formulario = document.getElementById('form-post');
+
+    // 1. Cargar publicaciones al iniciar la aplicación
+    async function cargarPublicaciones() {
+      try {
+        // Axios procesa la respuesta HTTP y asigna el cuerpo del JSON directamente a la propiedad .data
+        const respuesta = await axios.get("https://jsonplaceholder.typicode.com/posts?_limit=5");
+        const posts = respuesta.data;
+
+        let html = "";
+        posts.forEach(post => {
+          html += crearPostTemplate(post.title, post.body, false);
+        });
+
+        postsContenedor.innerHTML = html;
+      } catch (error) {
+        console.error("Fallo al traer posts:", error);
+        postsContenedor.innerHTML = "<p style='color:red;'>No se pudieron cargar los posts.</p>";
+      }
+    }
+
+    // Función auxiliar para renderizar el template
+    function crearPostTemplate(titulo, cuerpo, esLocal = false) {
+      return `
+        <div class="post">
+          ${esLocal ? '<span class="badge">Nuevo en esta sesión</span>' : ''}
+          <h4>${titulo}</h4>
+          <p>${cuerpo}</p>
+        </div>
+      `;
+    }
+
+    // 2. Controlar envío del formulario (POST)
+    formulario.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const tituloVal = document.getElementById('titulo').value;
+      const cuerpoVal = document.getElementById('cuerpo').value;
+
+      try {
+        // Petición HTTP POST enviando objeto de datos
+        const respuesta = await axios.post("https://jsonplaceholder.typicode.com/posts", {
+          title: tituloVal,
+          body: cuerpoVal,
+          userId: 1
+        });
+
+        // 3. Si la respuesta es exitosa (201 en JSONPlaceholder para creación), inyectamos el nuevo post
+        if (respuesta.status === 201) {
+          const nuevoPostHtml = crearPostTemplate(respuesta.data.title, respuesta.data.body, true);
+          
+          // Insertamos al principio del contenedor (prepend)
+          postsContenedor.insertAdjacentHTML('afterbegin', nuevoPostHtml);
+          
+          // Limpiar formulario
+          formulario.reset();
+        }
+      } catch (error) {
+        console.error("Error al enviar post:", error);
+        alert("Fallo al registrar la publicación en el servidor.");
+      }
+    });
+
+    // Carga inicial
+    cargarPublicaciones();
+  </script>
+</body>
+</html>

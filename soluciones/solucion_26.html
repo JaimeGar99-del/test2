@@ -1,0 +1,97 @@
+<!--
+  Solución - Ejercicio 26: Custom Events en el DOM
+  Guarda este archivo como .html y ejecútalo.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Eventos Personalizados DOM</title>
+  <style>
+    body { font-family: sans-serif; display: flex; gap: 30px; padding: 40px; background-color: #fafafa; }
+    .componente {
+      background: white;
+      border: 1px solid #ddd;
+      padding: 20px;
+      border-radius: 6px;
+      flex: 1;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    button {
+      padding: 10px 15px;
+      background-color: #2980b9;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 1.1em;
+    }
+    #consola-logs {
+      background-color: #1e1e1e;
+      color: #00ff00;
+      padding: 15px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 0.9em;
+      height: 200px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Componente Emisor A: El Contador -->
+  <div class="componente">
+    <h3>Módulo Contador (Emisor)</h3>
+    <p>Este módulo solo incrementa la variable y lanza un CustomEvent.</p>
+    <h1 id="txt-contador">0</h1>
+    <button id="btn-incrementar">Incrementar Contador</button>
+  </div>
+
+  <!-- Componente Receptor B: El Logger de Auditoría -->
+  <div class="componente">
+    <h3>Módulo Auditoría (Receptor)</h3>
+    <p>Este módulo escucha el evento personalizado e imprime los logs.</p>
+    <div id="consola-logs">Esperando eventos en el bus de datos...<br></div>
+  </div>
+
+  <script>
+    // === MÓDULO EMISOR (Contador) ===
+    const btnIncrementar = document.getElementById('btn-incrementar');
+    const txtContador = document.getElementById('txt-contador');
+    let contadorVal = 0;
+
+    btnIncrementar.addEventListener('click', () => {
+      contadorVal++;
+      txtContador.textContent = contadorVal;
+
+      const eventoCambio = new CustomEvent('cambioContador', {
+        detail: {
+          valor: contadorVal,
+          timestamp: new Date().toLocaleTimeString(),
+          emisor: "Modulo_Contador_1"
+        },
+        bubbles: true
+      });
+
+      document.dispatchEvent(eventoCambio);
+    });
+
+
+    // === MÓDULO RECEPTOR (Auditoría) ===
+    const consolaLogs = document.getElementById('consola-logs');
+
+    document.addEventListener('cambioContador', (e) => {
+      const { valor, timestamp, emisor } = e.detail;
+      const logEntrada = `[LOG - ${timestamp}] Evento de '${emisor}' recibido. Contador = ${valor}<br>`;
+      
+      if (consolaLogs.textContent.includes("Esperando eventos")) {
+        consolaLogs.innerHTML = "";
+      }
+
+      consolaLogs.innerHTML += logEntrada;
+      consolaLogs.scrollTop = consolaLogs.scrollHeight;
+    });
+  </script>
+</body>
+</html>

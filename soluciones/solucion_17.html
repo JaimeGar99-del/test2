@@ -1,0 +1,145 @@
+<!--
+  Solución - Ejercicio 17: CRUD Básico en Memoria con Map
+  Guarda este archivo como .html y pruébalo en el navegador.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>CRUD Vehículos en Memoria</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; background-color: #fafafa; }
+    .panel { background: white; padding: 20px; border-radius: 6px; border: 1px solid #ddd; max-width: 800px; margin: 0 auto; }
+    form { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+    form input { padding: 8px; border: 1px solid #ccc; border-radius: 4px; flex: 1; min-width: 150px; }
+    form button { padding: 8px 15px; background-color: #2980b9; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+    th { background-color: #f2f2f2; }
+    .btn-edit { background-color: #f39c12; color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer; margin-right: 5px; }
+    .btn-delete { background-color: #e74c3c; color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <div class="panel">
+    <h2>Gestor de Catálogo de Vehículos</h2>
+    
+    <!-- Formulario para agregar/editar -->
+    <form id="form-vehiculo">
+      <input type="text" id="matricula" placeholder="Matrícula (Eje. 1234XYZ)" required>
+      <input type="text" id="marca" placeholder="Marca" required>
+      <input type="text" id="modelo" placeholder="Modelo" required>
+      <input type="number" id="precio" placeholder="Precio ($)" step="0.01" required>
+      <button type="submit">Agregar Vehículo</button>
+    </form>
+
+    <!-- Tabla de lectura -->
+    <table>
+      <thead>
+        <tr>
+          <th>Matrícula</th>
+          <th>Marca</th>
+          <th>Modelo</th>
+          <th>Precio</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="tabla-vehiculos">
+        <!-- Render dinámico -->
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    // 1. Estado en memoria (Map: matricula -> {marca, modelo, precio})
+    const catalogoVehiculos = new Map();
+
+    const formulario = document.getElementById('form-vehiculo');
+    const tablaCuerpo = document.getElementById('tabla-vehiculos');
+
+    // 2. Escuchar el submit del formulario (CREAR)
+    formulario.addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const matricula = document.getElementById('matricula').value.trim().toUpperCase();
+      const marca = document.getElementById('marca').value.trim();
+      const modelo = document.getElementById('modelo').value.trim();
+      const precio = parseFloat(document.getElementById('precio').value);
+
+      // Si ya existe la matrícula, alertar
+      if (catalogoVehiculos.has(matricula)) {
+        alert("Esta matrícula ya está registrada en el catálogo.");
+        return;
+      }
+
+      // Añadir al Map
+      catalogoVehiculos.set(matricula, { marca, modelo, precio });
+
+      // Sincronizar vista y limpiar
+      renderizarTabla();
+      formulario.reset();
+      document.getElementById('matricula').focus();
+    });
+
+    // 3. Renderizar tabla (LEER)
+    function renderizarTabla() {
+      tablaCuerpo.innerHTML = "";
+
+      if (catalogoVehiculos.size === 0) {
+        tablaCuerpo.innerHTML = "<tr><td colspan='5' style='text-align:center; color:#999;'>No hay vehículos en catálogo</td></tr>";
+        return;
+      }
+
+      // Recorremos los valores e índices del Map
+      catalogoVehiculos.forEach((vehiculo, matricula) => {
+        const fila = document.createElement('tr');
+
+        fila.innerHTML = `
+          <td><strong>${matricula}</strong></td>
+          <td>${vehiculo.marca}</td>
+          <td>${vehiculo.modelo}</td>
+          <td>$${vehiculo.precio.toFixed(2)}</td>
+          <td>
+            <button class="btn-edit" onclick="editarPrecio('${matricula}')">Editar Precio</button>
+            <button class="btn-delete" onclick="eliminarVehiculo('${matricula}')">Borrar</button>
+          </td>
+        `;
+
+        tablaCuerpo.appendChild(fila);
+      });
+    }
+
+    // 4. Actualizar precio (ACTUALIZAR)
+    window.editarPrecio = function(matricula) {
+      const vehiculo = catalogoVehiculos.get(matricula);
+      if (!vehiculo) return;
+
+      const nuevoPrecioStr = prompt(`Ingrese el nuevo precio para el vehículo (${vehiculo.marca} ${vehiculo.modelo}):`, vehiculo.precio);
+      const nuevoPrecio = parseFloat(nuevoPrecioStr);
+
+      if (isNaN(nuevoPrecio) || nuevoPrecio <= 0) {
+        alert("Precio inválido. Operación cancelada.");
+        return;
+      }
+
+      // Actualizar campos en el objeto de datos y reasignar al Map
+      vehiculo.precio = nuevoPrecio;
+      catalogoVehiculos.set(matricula, vehiculo);
+
+      renderizarTabla();
+    };
+
+    // 5. Eliminar del Map (ELIMINAR)
+    window.eliminarVehiculo = function(matricula) {
+      if (confirm(`¿Estás seguro de que deseas eliminar el vehículo matrícula: ${matricula}?`)) {
+        catalogoVehiculos.delete(matricula);
+        renderizarTabla();
+      }
+    };
+
+    // Render inicial vacío
+    renderizarTabla();
+  </script>
+</body>
+</html>

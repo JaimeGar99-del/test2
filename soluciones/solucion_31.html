@@ -1,0 +1,76 @@
+<!--
+  Solución - Ejercicio 31: Enrutador SPA Basado en Hash
+  Guarda este archivo como .html and pruébalo en tu navegador.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Router SPA Nativo</title>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; background-color: #f8fafc; margin: 0; padding: 0; }
+    nav { background-color: #1e293b; padding: 15px; text-align: center; }
+    nav a { color: white; margin: 0 15px; text-decoration: none; font-weight: bold; }
+    nav a:hover { color: #38bdf8; }
+    .contenedor { max-width: 800px; margin: 40px auto; padding: 20px; background: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+  </style>
+</head>
+<body>
+
+  <!-- Navegación SPA -->
+  <nav>
+    <a href="#/">Inicio</a>
+    <a href="#/nosotros">Nosotros</a>
+    <a href="#/servicios">Servicios</a>
+  </nav>
+
+  <!-- Contenedor Principal de la SPA -->
+  <div class="contenedor" id="vista-app">Cargando aplicación...</div>
+
+  <script>
+    // 1. Mapeo de Vistas / Templates (Router Map)
+    // Escapamos correctamente las comillas invertidas aquí para que el script generador funcione
+    const rutas = {
+      '#/': `
+        <h1>Bienvenidos a la SPA</h1>
+        <p>Esta es la página de inicio renderizada dinámicamente mediante Vanilla JS.</p>
+        <p>No se producen recargas de red al navegar por el menú superior.</p>
+      `,
+      '#/nosotros': `
+        <h1>Sobre Nosotros</h1>
+        <p>Somos un equipo enfocado en el desarrollo de arquitecturas frontend de alto desempeño sin dependencias pesadas.</p>
+      `,
+      '#/servicios': `
+        <h1>Nuestros Servicios</h1>
+        <ul>
+          <li>Consultoría de Rendimiento Web</li>
+          <li>Desarrollo SPA a Medida</li>
+          <li>Optimización de Cargas del DOM</li>
+        </ul>
+      `
+    };
+
+    const contenedorApp = document.getElementById('vista-app');
+
+    // 2. Función del Enrutador
+    function enrutador() {
+      const hashActual = window.location.hash || '#/';
+      const vistaHtml = rutas[hashActual];
+
+      if (vistaHtml) {
+        contenedorApp.innerHTML = vistaHtml;
+      } else {
+        contenedorApp.innerHTML = `
+          <h1 style="color:#ef4444;">Error 404</h1>
+          <p>La ruta <strong>${hashActual}</strong> no existe en esta aplicación.</p>
+          <a href="#/">Volver al Inicio</a>
+        `;
+      }
+    }
+
+    // 3. Suscripción a Eventos Globales
+    window.addEventListener('hashchange', enrutador);
+    window.addEventListener('DOMContentLoaded', enrutador);
+  </script>
+</body>
+</html>

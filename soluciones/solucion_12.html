@@ -1,0 +1,129 @@
+<!--
+  Solución - Ejercicio 12: Manejo de Errores Robustos en Consultas HTTP
+  Guarda este archivo como .html y ejecútalo para ver el sistema de control de errores.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Manejo de Errores y Reintentos</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      padding: 30px;
+      background-color: #fdfdfd;
+    }
+    .panel {
+      border: 1px solid #ccc;
+      padding: 20px;
+      border-radius: 8px;
+      max-width: 500px;
+      margin: 0 auto;
+      background-color: #fff;
+    }
+    .error-banner {
+      background-color: #fdf2f2;
+      border: 1px solid #f8b4b4;
+      color: #9b1c1c;
+      padding: 15px;
+      border-radius: 6px;
+      margin-top: 15px;
+    }
+    .error-banner button {
+      background-color: #e02424;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    .error-banner button:hover {
+      background-color: #c81e1e;
+    }
+    .datos-contenedor {
+      background-color: #f3f4f6;
+      padding: 15px;
+      border-radius: 6px;
+      margin-top: 15px;
+      white-space: pre-wrap;
+    }
+    button.control {
+      padding: 10px 15px;
+      margin: 5px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      color: white;
+      font-weight: bold;
+    }
+    .btn-valido { background-color: #057a55; }
+    .btn-invalido { background-color: #c81e1e; }
+  </style>
+</head>
+<body>
+
+  <div class="panel">
+    <h3>Consola de Control de Peticiones</h3>
+    <p>Prueba hacer peticiones a URLs correctas y erróneas para ver la resiliencia del sistema.</p>
+    
+    <button class="control btn-valido" id="cargar-valido">Llamada Exitosa</button>
+    <button class="control btn-invalido" id="cargar-invalido">Forzar Error (404)</button>
+    
+    <div id="consola-salida"></div>
+  </div>
+
+  <script>
+    const salida = document.getElementById('consola-salida');
+
+    document.getElementById('cargar-valido').addEventListener('click', () => {
+      solicitarDatos("https://jsonplaceholder.typicode.com/posts/1");
+    });
+
+    document.getElementById('cargar-invalido').addEventListener('click', () => {
+      solicitarDatos("https://jsonplaceholder.typicode.com/endpoint-roto-de-prueba");
+    });
+
+    // Función asíncrona con control de errores robusto
+    async function solicitarDatos(url) {
+      salida.innerHTML = "<p>Realizando solicitud de red...</p>";
+
+      try {
+        const respuesta = await fetch(url);
+
+        // Fetch resuelve la promesa con éxito incluso ante códigos 4xx/5xx. Debemos validar manualmente.
+        if (!respuesta.ok) {
+          throw new Error(`El servidor respondió con código ${respuesta.status} (${respuesta.statusText})`);
+        }
+
+        const datos = await respuesta.json();
+
+        // Renderizado de éxito
+        salida.innerHTML = `
+          <div class="datos-contenedor">
+            <strong>Título:</strong> ${datos.title || "Sin título"}
+            <strong>Cuerpo:</strong> ${datos.body || "Sin cuerpo"}
+          </div>
+        `;
+
+      } catch (error) {
+        // Captura de errores de red (desconexión) y de validación manual
+        console.error("Error atrapado en catch:", error.message);
+
+        salida.innerHTML = `
+          <div class="error-banner">
+            <strong>❌ Error en la Operación:</strong>
+            <p>${error.message}</p>
+            <button id="btn-reintentar">🔄 Reintentar Petición</button>
+          </div>
+        `;
+
+        // Asignar el reintento de forma dinámica
+        document.getElementById('btn-reintentar').addEventListener('click', () => {
+          solicitarDatos(url); // Llamada recursiva con la misma URL
+        });
+      }
+    }
+  </script>
+</body>
+</html>

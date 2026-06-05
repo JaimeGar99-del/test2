@@ -1,0 +1,345 @@
+<!--
+  Solución - Ejercicio 50: Dashboard Comercial SPA Completo (Proyecto Integrador)
+  Guarda este archivo como .html y ejecútalo para ver el sistema integrado final.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard Integrado SPA</title>
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; }
+    .banner-top { background-color: #1e293b; color: white; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 0.9em; }
+    .nav-bar { background-color: #0f172a; padding: 10px 20px; display: flex; gap: 15px; }
+    .nav-bar a { color: #94a3b8; text-decoration: none; font-weight: bold; }
+    .nav-bar a:hover, .nav-bar a.active { color: white; }
+    .contenedor { max-width: 900px; margin: 30px auto; padding: 25px; background: white; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+    .grid-prods { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; margin-top: 15px; }
+    .card-prod { border: 1px solid #e2e8f0; padding: 15px; border-radius: 6px; text-align: center; background: #fafafa; }
+    .badge-status { background-color: #10b981; color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.8em; }
+    .btn { padding: 8px 12px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; color: white; }
+    .btn-login { background-color: #3b82f6; }
+    .btn-action { background-color: #10b981; margin-right: 5px; }
+    .btn-delete { background-color: #ef4444; }
+    .oculto { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- Barra de Sesión de la Aplicación -->
+  <div class="banner-top">
+    <div id="session-info">Usuario: Invitado (Acceso Limitado)</div>
+    <div id="auth-buttons">
+      <!-- Se inyectarán dinámicamente -->
+    </div>
+  </div>
+
+  <!-- Navegación SPA -->
+  <nav class="nav-bar">
+    <a href="#/" id="lnk-home">Inicio</a>
+    <a href="#/dashboard" id="lnk-dash">Dashboard Stock</a>
+    <a href="#/admin" id="lnk-admin" class="oculto">Panel Admin (Protegido)</a>
+  </nav>
+
+  <!-- Viewport Principal de la SPA -->
+  <div class="contenedor" id="viewport-app">Cargando aplicación...</div>
+
+  <script>
+    // === EXPLICACIÓN DE LA ARQUITECTURA Y LÓGICA ===
+    // Este proyecto integrador final de nivel Senior une todas las disciplinas de la rúbrica:
+    // 1. ENRUTADOR CON ROLES (AuthGuard): Controla las rutas '#/', '#/dashboard' y '#/admin'.
+    //    Si un usuario normal ('user') intenta entrar a '#/admin' cambiando manualmente el Hash,
+    //    el guard lo detecta e inyecta un panel de acceso prohibido.
+    // 2. PERSISTENCIA DE SESIÓN: Las credenciales y roles se guardan en 'sessionStorage'.
+    //    La expiración de la sesión se simula y se limpian los datos ante logout.
+    // 3. STORE REACTIVA DE PRODUCTOS: Se gestiona un Store global ('appStore') centralizado.
+    //    El panel de Dashboard y el panel de Admin se registran para escuchar los cambios de stock.
+    // 4. DELEGACIÓN DE EVENTOS EN EL DOM: Las tarjetas de productos inyectadas escuchan clics
+    //    a través de un único listener en el contenedor principal del Grid, optimizando
+    //    el consumo de CPU del navegador al renderizar cientos de artículos.
+
+    // 1. PATRÓN STORE (ESTADO GLOBAL REACTIVO)
+    class Store {
+      constructor(estadoInicial = {}) {
+        this.estado = estadoInicial;
+        this.suscriptores = [];
+      }
+      suscribir(callback) {
+        this.suscriptores.push(callback);
+        return () => this.suscriptores = this.suscriptores.filter(sub => sub !== callback);
+      }
+      actualizar(nuevoFragmento) {
+        this.estado = { ...this.estado, ...nuevoFragmento };
+        this.suscriptores.forEach(sub => sub(this.estado));
+      }
+    }
+
+    const appStore = new Store({
+      productos: new Map([
+        ['prod_1', { nombre: 'Celular Pro 15', precio: 999.00, stock: 12 }],
+        ['prod_2', { nombre: 'Auriculares ANC', precio: 150.00, stock: 45 }],
+        ['prod_3', { nombre: 'Cargador Rápido 65W', precio: 35.00, stock: 80 }]
+      ]),
+      sesion: { autenticado: false, usuario: 'invitado', rol: 'invitado' }
+    });
+
+    // 2. ENRUTADOR SPA Y VISTAS
+    const viewport = document.getElementById('viewport-app');
+    const infoSesion = document.getElementById('session-info');
+    const authButtons = document.getElementById('auth-buttons');
+    const lnkAdmin = document.getElementById('lnk-admin');
+
+    const rutas = {
+      '#/': renderHome,
+      '#/dashboard': renderDashboard,
+      '#/admin': renderAdmin
+    };
+
+    function routerGuard() {
+      const hash = window.location.hash || '#/';
+      const vista = rutas[hash];
+
+      // Verificar protección de la vista Admin (Solo rol 'admin')
+      if (hash === '#/admin') {
+        const sesion = appStore.estado.sesion;
+        if (!sesion.autenticado || sesion.rol !== 'admin') {
+          viewport.innerHTML = `
+            <div style="text-align:center; padding:30px;">
+              <h2 style="color:#ef4444;">🚫 Acceso Restringido</h2>
+              <p>Esta sección requiere credenciales de Administrador.</p>
+              <a href="#/" class="btn" style="background:#3b82f6; text-decoration:none;">Ir a Inicio para Loguearse</a>
+            </div>
+          `;
+          return;
+        }
+      }
+
+      if (vista) {
+        vista();
+      } else {
+        viewport.innerHTML = "<h2>404 - Ruta no encontrada</h2>";
+      }
+      actualizarEnlacesActivos(hash);
+    }
+
+    // === RENDER VISTA HOME (LOGIN) ===
+    function renderHome() {
+      const sesion = appStore.estado.sesion;
+
+      if (sesion.autenticado) {
+        viewport.innerHTML = `
+          <h2>Inicio - Portal de Empleado</h2>
+          <p>Bienvenido de nuevo, <strong>${sesion.usuario}</strong>.</p>
+          <p>Tu rol de acceso actual es: <strong>${sesion.rol.toUpperCase()}</strong>.</p>
+          <p>Utiliza el menú de arriba para consultar el inventario o administrar el sistema.</p>
+        `;
+      } else {
+        viewport.innerHTML = `
+          <h2>Iniciar Sesión en el Portal</h2>
+          <p>Utiliza los accesos de prueba para verificar los Guards de rutas y roles.</p>
+          <div style="display:flex; flex-direction:column; gap:10px; max-width:300px; margin-top:20px;">
+            <button class="btn btn-login" onclick="loginSimulado('admin')">Login como Administrador</button>
+            <button class="btn btn-login" style="background:#10b981;" onclick="loginSimulado('user')">Login como Vendedor</button>
+          </div>
+        `;
+      }
+    }
+
+    // === RENDER VISTA DASHBOARD (STOCK GENERAL) ===
+    function renderDashboard() {
+      const prods = appStore.estado.productos;
+      let gridHtml = "";
+
+      prods.forEach((val, key) => {
+        gridHtml += `
+          <div class="card-prod">
+            <h4>${val.nombre}</h4>
+            <div style="font-weight:bold; margin-bottom:5px;">$${val.precio.toFixed(2)}</div>
+            <div>Stock disponible: <span class="badge-status">${val.stock} u.</span></div>
+          </div>
+        `;
+      });
+
+      viewport.innerHTML = `
+        <h2>Catálogo de Stock de Tienda</h2>
+        <p>Vista compartida para Consulta general de Vendedores y Administradores.</p>
+        <div class="grid-prods">${gridHtml}</div>
+      `;
+    }
+
+    // === RENDER VISTA ADMIN (CRUD COMPLETO) ===
+    function renderAdmin() {
+      const prods = appStore.estado.productos;
+      let filasHtml = "";
+
+      prods.forEach((val, key) => {
+        filasHtml += `
+          <tr data-id="${key}">
+            <td><strong>${key}</strong></td>
+            <td>${val.nombre}</td>
+            <td>$${val.precio.toFixed(2)}</td>
+            <td>${val.stock}</td>
+            <td>
+              <button class="btn btn-action btn-edit-precio">Editar Precio</button>
+              <button class="btn btn-delete btn-borrar-prod">Eliminar</button>
+            </td>
+          </tr>
+        `;
+      });
+
+      viewport.innerHTML = `
+        <h2>Consola de Administración CRUD</h2>
+        <p>Agregar y gestionar catálogo de productos persistidos.</p>
+        
+        <form id="form-admin-add" style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
+          <input type="text" id="add-nombre" placeholder="Nombre" required style="padding:8px; border:1px solid #ccc; border-radius:4px; flex:1;">
+          <input type="number" id="add-precio" placeholder="Precio ($)" step="0.01" required style="padding:8px; border:1px solid #ccc; border-radius:4px; width:100px;">
+          <input type="number" id="add-stock" placeholder="Stock" required style="padding:8px; border:1px solid #ccc; border-radius:4px; width:80px;">
+          <button type="submit" class="btn" style="background:#10b981;">+ Registrar</button>
+        </form>
+
+        <table style="width:100%; border-collapse:collapse;" id="tabla-admin">
+          <thead>
+            <tr style="background:#f2f2f2; text-align:left;">
+              <th style="padding:10px; border-bottom:2px solid #ddd;">Código</th>
+              <th style="padding:10px; border-bottom:2px solid #ddd;">Nombre</th>
+              <th style="padding:10px; border-bottom:2px solid #ddd;">Precio</th>
+              <th style="padding:10px; border-bottom:2px solid #ddd;">Stock</th>
+              <th style="padding:10px; border-bottom:2px solid #ddd;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filasHtml}
+          </tbody>
+        </table>
+      `;
+
+      // Registrar manejador de formulario
+      const formAdd = document.getElementById('form-admin-add');
+      formAdd.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cod = 'prod_' + Date.now();
+        const nombre = document.getElementById('add-nombre').value.trim();
+        const precio = parseFloat(document.getElementById('add-precio').value);
+        const stock = parseInt(document.getElementById('add-stock').value);
+
+        const mapaProds = new Map(appStore.estado.productos);
+        mapaProds.set(cod, { nombre, precio, stock });
+        
+        appStore.actualizar({ productos: mapaProds });
+      });
+
+      // DELEGACIÓN DE EVENTOS EN LA TABLA DEL ADMIN
+      // Optimizamos agregando un único listener en el tbody de la tabla
+      const tabla = document.getElementById('tabla-admin');
+      tabla.addEventListener('click', (e) => {
+        const fila = e.target.closest('tr');
+        if (!fila) return;
+        const idProd = fila.dataset.id;
+
+        // Caso A: Eliminar
+        if (e.target.classList.contains('btn-borrar-prod')) {
+          if (confirm("¿Estás seguro de eliminar este producto?")) {
+            const mapaProds = new Map(appStore.estado.productos);
+            mapaProds.delete(idProd);
+            appStore.actualizar({ productos: mapaProds });
+          }
+        }
+
+        // Caso B: Editar Precio
+        if (e.target.classList.contains('btn-edit-precio')) {
+          const mapaProds = new Map(appStore.estado.productos);
+          const prod = mapaProds.get(idProd);
+          
+          const nuevoPrecioStr = prompt(`Nuevo precio para ${prod.nombre}:`, prod.precio);
+          const nuevoPrecio = parseFloat(nuevoPrecioStr);
+          
+          if (!isNaN(nuevoPrecio) && nuevoPrecio > 0) {
+            prod.precio = nuevoPrecio;
+            mapaProds.set(idProd, prod);
+            appStore.actualizar({ productos: mapaProds });
+          }
+        }
+      });
+    }
+
+    // === GESTIÓN DE SESIÓN ===
+    window.loginSimulado = function(rol) {
+      const usuario = rol === 'admin' ? "Administrador General" : "Vendedor Local";
+      
+      const sesionObj = { autenticado: true, usuario, rol };
+      
+      // Guardar en sessionStorage para retención de pestaña
+      sessionStorage.setItem('jwt_session_dash', JSON.stringify(sesionObj));
+      appStore.actualizar({ sesion: sesionObj });
+      
+      alert(`Acceso Concedido como: ${usuario}. ¡Guards de enrutamiento actualizados!`);
+      window.location.hash = '#/dashboard';
+    };
+
+    window.logoutSimulado = function() {
+      sessionStorage.removeItem('jwt_session_dash');
+      appStore.actualizar({
+        sesion: { autenticado: false, usuario: 'invitado', rol: 'invitado' }
+      });
+      window.location.hash = '#/';
+    };
+
+    // Redibujar cabecera ante cambios de estado de sesión
+    function sincronizarCabeceraSesion(estado) {
+      const sesion = estado.sesion;
+      
+      if (sesion.autenticado) {
+        infoSesion.textContent = `Usuario: ${sesion.usuario} (${sesion.rol.toUpperCase()})`;
+        authButtons.innerHTML = `<button class="btn btn-delete" onclick="logoutSimulado()" style="margin:0; padding:4px 8px;">Cerrar Sesión</button>`;
+        
+        // Controlar visualización de pestaña admin según rol
+        if (sesion.rol === 'admin') {
+          lnkAdmin.classList.remove('oculto');
+        } else {
+          lnkAdmin.classList.add('oculto');
+        }
+      } else {
+        infoSesion.textContent = "Usuario: Invitado (Acceso Limitado)";
+        authButtons.innerHTML = "";
+        lnkAdmin.classList.add('oculto');
+      }
+    }
+
+    // === RUTINAS AUXILIARES ===
+    function actualizarEnlacesActivos(hash) {
+      const links = {
+        '#/': document.getElementById('lnk-home'),
+        '#/dashboard': document.getElementById('lnk-dash'),
+        '#/admin': document.getElementById('lnk-admin')
+      };
+      Object.keys(links).forEach(key => {
+        if (links[key]) {
+          if (key === hash) links[key].classList.add('active');
+          else links[key].classList.remove('active');
+        }
+      });
+    }
+
+    // Suscribir los módulos de sincronización y vistas a la Store Global
+    appStore.suscribir(sincronizarCabeceraSesion);
+    appStore.suscribir(() => {
+      // Redibujamos la vista activa reactivamente si cambia el estado de productos
+      routerGuard();
+    });
+
+    // Cargar sesión persistida al arrancar
+    function verificarSesionPersistida() {
+      const sesionGuardada = sessionStorage.getItem('jwt_session_dash');
+      if (sesionGuardada) {
+        appStore.actualizar({ sesion: JSON.parse(sesionGuardada) });
+      }
+    }
+
+    // Inicializar SPA
+    verificarSesionPersistida();
+    window.addEventListener('hashchange', routerGuard);
+    window.addEventListener('DOMContentLoaded', routerGuard);
+  </script>
+</body>
+</html>

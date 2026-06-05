@@ -1,0 +1,106 @@
+<!--
+  Solución - Ejercicio 11: Asincronía con fetch y async/await
+  Guarda este archivo como .html y ábrelo para realizar la consulta.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Usuarios - Fetch y Async/Await</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      padding: 30px;
+      background-color: #f0f2f5;
+    }
+    #btn-cargar {
+      padding: 10px 20px;
+      font-size: 1em;
+      background-color: #9b59b6;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-bottom: 20px;
+    }
+    #btn-cargar:hover {
+      background-color: #8e44ad;
+    }
+    #lista-usuarios {
+      list-style: none;
+      padding: 0;
+    }
+    .tarjeta-usuario {
+      background: white;
+      padding: 15px;
+      margin-bottom: 10px;
+      border-radius: 6px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      border-left: 5px solid #9b59b6;
+    }
+    .tarjeta-usuario h4 {
+      margin: 0 0 5px 0;
+      color: #2c3e50;
+    }
+    .tarjeta-usuario p {
+      margin: 0;
+      color: #7f8c8d;
+      font-size: 0.9em;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Listado de Colaboradores</h2>
+  <button id="btn-cargar">Obtener Colaboradores de API</button>
+  
+  <ul id="lista-usuarios"></ul>
+
+  <script>
+    // Asignación de evento de click
+    document.getElementById('btn-cargar').addEventListener('click', cargarUsuarios);
+
+    // Función declarada asíncrona para poder usar 'await' en su cuerpo
+    async function cargarUsuarios() {
+      const boton = document.getElementById('btn-cargar');
+      const contenedorLista = document.getElementById('lista-usuarios');
+
+      // Estado visual de carga
+      boton.disabled = true;
+      boton.textContent = "Consultando servidor...";
+      contenedorLista.innerHTML = "<li>Cargando datos asíncronos...</li>";
+
+      try {
+        // Realiza la petición HTTP y detiene la ejecución del bloque hasta resolver el Response
+        const respuesta = await fetch("https://jsonplaceholder.typicode.com/users");
+        
+        // Espera a que el cuerpo de la respuesta se parseé como JSON
+        const usuarios = await respuesta.json();
+
+        // Construcción del HTML
+        let itemsHtml = "";
+        usuarios.forEach(usuario => {
+          itemsHtml += `
+            <li class="tarjeta-usuario">
+              <h4>${usuario.name} (${usuario.username})</h4>
+              <p>Compañía: ${usuario.company.name}</p>
+              <p>Email: ${usuario.email}</p>
+            </li>
+          `;
+        });
+
+        // Inyección
+        contenedorLista.innerHTML = itemsHtml;
+
+      } catch (error) {
+        console.error("Error capturado:", error);
+        contenedorLista.innerHTML = "<li style='color: red;'>Fallo al conectar con la API. Inténtalo de nuevo.</li>";
+      } finally {
+        // Restaurar estado del botón
+        boton.disabled = false;
+        boton.textContent = "Obtener Colaboradores de API";
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!--
+  Solución - Ejercicio 14: Persistencia Básica con localStorage
+  Guarda este archivo como .html y comprueba cómo el tema visual persiste tras refrescar.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Preferencia de Tema - LocalStorage</title>
+  <style>
+    /* Estilos base (Tema Claro) */
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      transition: background-color 0.3s ease, color 0.3s ease;
+      background-color: #ffffff;
+      color: #333333;
+    }
+
+    /* Estilos Tema Oscuro */
+    body.dark-mode {
+      background-color: #121212;
+      color: #e0e0e0;
+    }
+
+    button {
+      padding: 12px 24px;
+      font-size: 1.1em;
+      border: 2px solid #333;
+      border-radius: 30px;
+      background-color: transparent;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s ease;
+      color: inherit;
+      border-color: inherit;
+    }
+    button:hover {
+      transform: scale(1.05);
+    }
+    .panel {
+      text-align: center;
+      max-width: 400px;
+      padding: 30px;
+      border-radius: 8px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    body.dark-mode .panel {
+      box-shadow: 0 4px 10px rgba(255,255,255,0.05);
+      background-color: #1e1e1e;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="panel">
+    <h2>Preferencia Visual</h2>
+    <p>Haz clic abajo para cambiar el estilo visual. Al recargar la página verás que conserva tu última selección.</p>
+    <button id="btn-tema">Alternar Modo Oscuro</button>
+  </div>
+
+  <script>
+    const boton = document.getElementById('btn-tema');
+    const cuerpo = document.body;
+
+    // 1. LECTURA INICIAL DE LOCAL STORAGE
+    // Comprobar preferencia guardada al arrancar el script
+    const temaGuardado = localStorage.getItem('temaPreferido');
+
+    if (temaGuardado === 'oscuro') {
+      cuerpo.classList.add('dark-mode');
+      boton.textContent = "Cambiar a Modo Claro";
+    } else {
+      cuerpo.classList.remove('dark-mode');
+      boton.textContent = "Cambiar a Modo Oscuro";
+    }
+
+    // 2. ALTERNAR TEMA CON EVENTO CLICK
+    boton.addEventListener('click', () => {
+      // Alternamos la clase en el body
+      cuerpo.classList.toggle('dark-mode');
+
+      // Evaluamos el estado resultante para guardar y cambiar el texto del botón
+      if (cuerpo.classList.contains('dark-mode')) {
+        localStorage.setItem('temaPreferido', 'oscuro');
+        boton.textContent = "Cambiar a Modo Claro";
+      } else {
+        localStorage.setItem('temaPreferido', 'claro');
+        boton.textContent = "Cambiar a Modo Oscuro";
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!--
+  Solución - Ejercicio 34: Optimización de Rendimiento con Debounce
+  Guarda este archivo como .html y pruébalo en el navegador.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Buscador Optimizado - Debounce</title>
+  <style>
+    body { font-family: sans-serif; background-color: #fafafa; padding: 40px; }
+    .card { background: white; padding: 25px; border-radius: 8px; max-width: 450px; margin: 0 auto; box-shadow: 0 4px 8px rgba(0,0,0,0.05); }
+    input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 1.1em; }
+    .stats { display: flex; justify-content: space-between; font-size: 0.8em; color: #7f8c8d; margin: 10px 0; background: #f8f9fa; padding: 8px; border-radius: 4px; }
+    .lista { list-style: none; padding: 0; margin-top: 15px; }
+    .lista li { padding: 8px 12px; border-bottom: 1px solid #eee; }
+    .lista li:last-child { border: none; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h3>Buscador Inteligente (Debounce)</h3>
+    <input type="text" id="input-buscador" placeholder="Escribe para buscar usuarios...">
+    
+    <div class="stats">
+      <div>Teclas pulsadas: <strong id="cont-teclas">0</strong></div>
+      <div>Peticiones HTTP: <strong id="cont-peticiones" style="color:#27ae60;">0</strong></div>
+    </div>
+
+    <ul id="lista-resultados" class="lista"></ul>
+  </div>
+
+  <script>
+    const input = document.getElementById('input-buscador');
+    const listaResultados = document.getElementById('lista-resultados');
+    const contTeclas = document.getElementById('cont-teclas');
+    const contPeticiones = document.getElementById('cont-peticiones');
+
+    let totalTeclas = 0;
+    let totalPeticiones = 0;
+
+    function debounce(callback, delay) {
+      let timeoutId = null;
+
+      return function(...args) {
+        if (timeoutId) {
+          clearTimeout(timeoutId);
+        }
+
+        timeoutId = setTimeout(() => {
+          callback.apply(this, args);
+        }, delay);
+      };
+    }
+
+    async function realizarBusqueda(textoABuscar) {
+      if (!textoABuscar) {
+        listaResultados.innerHTML = "";
+        return;
+      }
+
+      totalPeticiones++;
+      contPeticiones.textContent = totalPeticiones;
+      listaResultados.innerHTML = "<li>Consultando API externa... 🔍</li>";
+
+      try {
+        const respuesta = await fetch(`https://jsonplaceholder.typicode.com/users?q=${textoABuscar}`);
+        const usuarios = await respuesta.json();
+
+        listaResultados.innerHTML = "";
+        if (usuarios.length === 0) {
+          listaResultados.innerHTML = "<li>Sin coincidencias</li>";
+          return;
+        }
+
+        usuarios.forEach(usr => {
+          const li = document.createElement('li');
+          li.textContent = `${usr.name} (${usr.email})`;
+          listaResultados.appendChild(li);
+        });
+
+      } catch (error) {
+        console.error("Fallo de red:", error);
+        listaResultados.innerHTML = "<li style='color:red;'>Error al cargar datos</li>";
+      }
+    }
+
+    const buscarConDebounce = debounce((texto) => {
+      realizarBusqueda(texto);
+    }, 500);
+
+    input.addEventListener('input', (e) => {
+      totalTeclas++;
+      contTeclas.textContent = totalTeclas;
+      buscarConDebounce(e.target.value.trim());
+    });
+  </script>
+</body>
+</html>

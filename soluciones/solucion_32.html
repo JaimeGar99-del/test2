@@ -1,0 +1,172 @@
+<!--
+  Solución - Ejercicio 32: CRUD Completo SPA
+  Guarda este archivo como .html y pruébalo en el navegador.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>CRUD Proyectos SPA</title>
+  <style>
+    body { font-family: sans-serif; background-color: #f1f5f9; padding: 30px; margin: 0; }
+    .layout { display: flex; gap: 30px; max-width: 1000px; margin: 0 auto; }
+    .formulario-caja { background: white; padding: 20px; border-radius: 6px; width: 350px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+    .listado-caja { flex: 1; }
+    .campo { margin-bottom: 15px; }
+    .campo label { display: block; margin-bottom: 5px; font-weight: bold; }
+    .campo input, .campo select { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+    button.btn-add { background-color: #3b82f6; color: white; border: none; padding: 10px; width: 100%; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    
+    .filtros-cabecera { display: flex; gap: 10px; margin-bottom: 20px; }
+    .btn-filtro { padding: 6px 12px; border: 1px solid #ccc; border-radius: 4px; background: white; cursor: pointer; }
+    .btn-filtro.active { background: #3b82f6; color: white; border-color: #3b82f6; }
+    
+    .tarjetas-grid { display: grid; grid-template-columns: 1fr; gap: 15px; }
+    .card { background: white; border-radius: 6px; padding: 15px; border-left: 5px solid #ccc; box-shadow: 0 2px 4px rgba(0,0,0,0.02); display: flex; justify-content: space-between; align-items: center; }
+    .card.completado { border-left-color: #10b981; }
+    .card.en-curso { border-left-color: #f59e0b; }
+    .btn-accion { padding: 5px 8px; border: none; border-radius: 3px; cursor: pointer; color: white; font-weight: bold; font-size: 0.8em; margin-right: 5px; }
+    .btn-toggle { background: #10b981; }
+    .btn-delete { background: #ef4444; }
+  </style>
+</head>
+<body>
+
+  <h2 style="text-align:center; margin-bottom: 30px;">Gestión de Proyectos SPA</h2>
+
+  <div class="layout">
+    
+    <div class="formulario-caja">
+      <h3>Crear Proyecto</h3>
+      <form id="form-proyecto">
+        <div class="campo">
+          <label for="nombre">Proyecto:</label>
+          <input type="text" id="nombre" required>
+        </div>
+        <div class="campo">
+          <label for="responsable">Líder:</label>
+          <input type="text" id="responsable" required>
+        </div>
+        <div class="campo">
+          <label for="estado">Estado Inicial:</label>
+          <select id="estado">
+            <option value="en-curso">En Curso</option>
+            <option value="completado">Completado</option>
+          </select>
+        </div>
+        <button type="submit" class="btn-add">Añadir Proyecto</button>
+      </form>
+    </div>
+
+    <div class="listado-caja">
+      <div class="filtros-cabecera">
+        <button class="btn-filtro active" data-filtro="todos">Todos</button>
+        <button class="btn-filtro" data-filtro="en-curso">En Curso</button>
+        <button class="btn-filtro" data-filtro="completado">Completados</button>
+      </div>
+
+      <div id="grid-proyectos" class="tarjetas-grid"></div>
+    </div>
+  </div>
+
+  <script>
+    let proyectos = [];
+    let filtroActivo = 'todos';
+
+    const form = document.getElementById('form-proyecto');
+    const grid = document.getElementById('grid-proyectos');
+    const botonesFiltros = document.querySelectorAll('.btn-filtro');
+
+    function inicializar() {
+      const datosStr = localStorage.getItem('proyectos_spa');
+      if (datosStr) {
+        proyectos = JSON.parse(datosStr);
+      }
+      render();
+    }
+
+    function guardar() {
+      localStorage.setItem('proyectos_spa', JSON.stringify(proyectos));
+    }
+
+    function render() {
+      grid.innerHTML = "";
+
+      const filtrados = proyectos.filter(p => {
+        if (filtroActivo === 'todos') return true;
+        return p.estado === filtroActivo;
+      });
+
+      if (filtrados.length === 0) {
+        grid.innerHTML = "<p style='color:#7f8c8d; text-align:center;'>No hay proyectos en esta categoría.</p>";
+        return;
+      }
+
+      filtrados.forEach(p => {
+        const card = document.createElement('div');
+        card.className = `card ${p.estado}`;
+        
+        card.innerHTML = `
+          <div>
+            <h4 style="margin:0 0 5px 0;">${p.nombre}</h4>
+            <p style="margin:0; font-size:0.85em; color:#64748b;">Líder: ${p.responsable}</p>
+            <span style="font-size:0.8em; font-weight:bold; color: ${p.estado === 'completado' ? '#10b981' : '#f59e0b'}">
+              ${p.estado.toUpperCase()}
+            </span>
+          </div>
+          <div>
+            <button class="btn-accion btn-toggle" onclick="toggleEstado('${p.id}')">🔄 Cambiar Estado</button>
+            <button class="btn-accion btn-delete" onclick="eliminarProyecto('${p.id}')">Eliminar</button>
+          </div>
+        `;
+        
+        grid.appendChild(card);
+      });
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const nuevoProyecto = {
+        id: 'pro_' + Date.now(),
+        nombre: document.getElementById('nombre').value.trim(),
+        responsable: document.getElementById('responsable').value.trim(),
+        estado: document.getElementById('estado').value
+      };
+
+      proyectos.push(nuevoProyecto);
+      guardar();
+      render();
+      form.reset();
+    });
+
+    window.toggleEstado = function(id) {
+      proyectos = proyectos.map(p => {
+        if (p.id === id) {
+          p.estado = p.estado === 'completado' ? 'en-curso' : 'completado';
+        }
+        return p;
+      });
+      guardar();
+      render();
+    };
+
+    window.eliminarProyecto = function(id) {
+      proyectos = proyectos.filter(p => p.id !== id);
+      guardar();
+      render();
+    };
+
+    botonesFiltros.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        botonesFiltros.forEach(b => b.classList.remove('active'));
+        e.target.classList.add('active');
+        filtroActivo = e.target.dataset.filtro;
+        render();
+      });
+    });
+
+    inicializar();
+  </script>
+</body>
+</html>

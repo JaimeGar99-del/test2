@@ -1,0 +1,119 @@
+<!--
+  Solución - Ejercicio 47: Web Components Nativos
+  Guarda este archivo como .html y ejecútalo.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Web Components Nativos</title>
+  <style>
+    /* Estilos globales de la página que no afectarán al interior del componente */
+    body { font-family: sans-serif; background-color: #f1f5f9; padding: 40px; }
+    h2 { color: #1e293b; text-align: center; }
+    
+    /* Esta regla intentaría cambiar todos los h4, pero el h4 de dentro de la user-card no se alterará */
+    h4 { color: red; font-size: 2em; }
+  </style>
+</head>
+<body>
+
+  <h2>Directorio de Equipo - Custom Elements</h2>
+
+  <div style="display:flex; gap: 20px; justify-content:center; flex-wrap:wrap; margin-top:30px;">
+    
+    <!-- Uso del Web Component registrado con contenido inyectado por Slots -->
+    <user-card imagen="https://picsum.photos/id/64/150/150">
+      <span slot="nombre">Ana Gómez</span>
+      <span slot="cargo">Directora de Tecnología (CTO)</span>
+    </user-card>
+
+    <user-card imagen="https://picsum.photos/id/91/150/150">
+      <span slot="nombre">Lucas Pérez</span>
+      <span slot="cargo">Desarrollador Frontend Senior</span>
+    </user-card>
+
+  </div>
+
+  <script>
+    // === EXPLICACIÓN DE LA LÓGICA Y ARQUITECTURA ===
+    // 1. 'UserProfileCard' extiende la clase HTMLElement del navegador.
+    // 2. 'attachShadow({ mode: "open" })' crea una barrera de encapsulación.
+    //    Los estilos CSS declarados dentro del Shadow DOM no se "filtran" hacia afuera,
+    //    ni los estilos externos (como el h4 rojo del documento) modifican su estructura interna.
+    // 3. 'slot' actúa como marcador de posición. Al renderizar, el navegador renderiza el HTML
+    //    interno pero inyecta los elementos del DOM padre que posean el atributo 'slot="nombre"'
+    //    en el lugar correspondiente.
+
+    class UserProfileCard extends HTMLElement {
+      constructor() {
+        super();
+        
+        // 1. Inicializar Shadow DOM en modo abierto
+        this.shadow = this.attachShadow({ mode: 'open' });
+
+        // 2. Declarar la estructura HTML y estilos aislados del componente
+        this.template = document.createElement('template');
+        this.template.innerHTML = `
+          <style>
+            .tarjeta {
+              background: white;
+              border-radius: 8px;
+              box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+              padding: 20px;
+              width: 220px;
+              text-align: center;
+              font-family: 'Segoe UI', Tahoma, sans-serif;
+            }
+            .avatar {
+              width: 90px;
+              height: 90px;
+              border-radius: 50%;
+              object-fit: cover;
+              margin-bottom: 15px;
+              border: 3px solid #3b82f6;
+            }
+            h4 {
+              margin: 0 0 5px 0;
+              color: #1e293b;
+              font-size: 1.15em;
+            }
+            p {
+              margin: 0;
+              color: #64748b;
+              font-size: 0.85em;
+              font-weight: bold;
+            }
+          </style>
+          
+          <div class="tarjeta">
+            <img class="avatar" src="" alt="Avatar de usuario">
+            <!-- Slots dinámicos para inyección flexible de texto -->
+            <h4><slot name="nombre">Colaborador</slot></h4>
+            <p><slot name="cargo">Ingeniero de Software</slot></p>
+          </div>
+        `;
+
+        // 3. Adjuntar la estructura compilada al Shadow Root
+        this.shadow.appendChild(this.template.content.cloneNode(true));
+      }
+
+      // Método del ciclo de vida nativo: Se ejecuta cuando el elemento se inserta en el DOM
+      connectedCallback() {
+        // Leemos los atributos normales pasados al componente (ej. imagen)
+        const srcImagen = this.getAttribute('imagen') || 'https://picsum.photos/id/22/150/150';
+        
+        // Buscamos dentro de la sombra (Shadow DOM) para setear la propiedad
+        const imgNode = this.shadow.querySelector('.avatar');
+        if (imgNode) {
+          imgNode.setAttribute('src', srcImagen);
+        }
+      }
+    }
+
+    // 4. REGISTRAR EL WEB COMPONENT EN EL NAVEGADOR
+    // El nombre debe contener obligatoriamente un guion (-) para evitar conflictos con tags futuros.
+    customElements.define('user-card', UserProfileCard);
+  </script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!--
+  Solución - Ejercicio 36: Optimización con Throttle
+  Guarda este archivo como .html y desplázate hacia abajo.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Scroll Infinito con Throttle</title>
+  <style>
+    body { font-family: sans-serif; background-color: #f1f5f9; padding: 20px; }
+    .contenedor { max-width: 500px; margin: 0 auto; }
+    .tarjeta { background: white; padding: 30px; margin-bottom: 15px; border-radius: 6px; box-shadow: 0 4px 6px rgba(0,0,0,0.02); text-align: center; font-size: 1.2em; border-left: 5px solid #3b82f6; }
+    .contador-flotante { position: fixed; top: 10px; right: 10px; background: #1e293b; color: white; padding: 8px 15px; border-radius: 20px; font-size: 0.85em; z-index: 100; }
+  </style>
+</head>
+<body>
+
+  <div class="contador-flotante">
+    Eventos de scroll procesados: <strong id="cont-eventos" style="color:#38bdf8;">0</strong>
+  </div>
+
+  <div class="contenedor">
+    <h2>Scroll Infinito Optimizado</h2>
+    <p>Desplázate hacia abajo. Nuevas tarjetas se generarán cuando estés cerca del pie de página.</p>
+    
+    <div id="grid-elementos">
+      <div class="tarjeta">Elemento de Catálogo #1</div>
+      <div class="tarjeta">Elemento de Catálogo #2</div>
+      <div class="tarjeta">Elemento de Catálogo #3</div>
+      <div class="tarjeta">Elemento de Catálogo #4</div>
+      <div class="tarjeta">Elemento de Catálogo #5</div>
+    </div>
+  </div>
+
+  <script>
+    const grid = document.getElementById('grid-elementos');
+    const contEventos = document.getElementById('cont-eventos');
+    let totalScrollCalculos = 0;
+    let itemContador = 5;
+
+    function throttle(callback, limit) {
+      let enEspera = false;
+
+      return function(...args) {
+        if (!enEspera) {
+          callback.apply(this, args);
+          enEspera = true;
+          setTimeout(() => {
+            enEspera = false;
+          }, limit);
+        }
+      };
+    }
+
+    function cargarMasTarjetas() {
+      totalScrollCalculos++;
+      contEventos.textContent = totalScrollCalculos;
+
+      const scrollY = window.scrollY;
+      const alturaVentana = window.innerHeight;
+      const alturaDocumento = document.documentElement.scrollHeight;
+
+      if ((scrollY + alturaVentana) >= (alturaDocumento - 100)) {
+        console.log("Cargando nuevos elementos en el DOM...");
+        
+        for (let i = 0; i < 3; i++) {
+          itemContador++;
+          const nuevaTarjeta = document.createElement('div');
+          nuevaTarjeta.className = "tarjeta";
+          nuevaTarjeta.textContent = `Elemento de Catálogo #${itemContador}`;
+          grid.appendChild(nuevaTarjeta);
+        }
+      }
+    }
+
+    window.addEventListener('scroll', throttle(cargarMasTarjetas, 300));
+  </script>
+</body>
+</html>

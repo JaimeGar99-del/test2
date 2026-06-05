@@ -1,0 +1,178 @@
+<!--
+  Solución - Ejercicio 13: Eventos del DOM y Formularios
+  Guarda este archivo como .html y pruébalo en tu navegador.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Registro de Contactos</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      margin: 40px;
+      background-color: #f7f9fa;
+    }
+    .formulario-contacto {
+      background: white;
+      padding: 20px;
+      border-radius: 6px;
+      border: 1px solid #ddd;
+      max-width: 400px;
+      margin-bottom: 30px;
+    }
+    .campo {
+      margin-bottom: 15px;
+    }
+    .campo label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+    .campo input {
+      width: 100%;
+      padding: 8px;
+      box-sizing: border-box;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    .error-mensaje {
+      color: #e74c3c;
+      font-size: 0.9em;
+      margin-bottom: 10px;
+      display: none;
+    }
+    button.btn-submit {
+      background-color: #27ae60;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      cursor: pointer;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 12px;
+      text-align: left;
+    }
+    th {
+      background-color: #ecf0f1;
+    }
+    .btn-borrar {
+      background-color: #e74c3c;
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      cursor: pointer;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Agenda de Contactos</h2>
+
+  <div class="formulario-contacto">
+    <div id="error-alert" class="error-mensaje">Por favor, rellena todos los campos antes de enviar.</div>
+    
+    <form id="form-contacto">
+      <div class="campo">
+        <label for="nombre">Nombre:</label>
+        <input type="text" id="nombre" placeholder="Nombre completo">
+      </div>
+      <div class="campo">
+        <label for="email">Email:</label>
+        <input type="email" id="email" placeholder="correo@ejemplo.com">
+      </div>
+      <div class="campo">
+        <label for="telefono">Teléfono:</label>
+        <input type="tel" id="telefono" placeholder="Ej. +34 600000000">
+      </div>
+      <button type="submit" class="btn-submit">Añadir Contacto</button>
+    </form>
+  </div>
+
+  <h3>Contactos Registrados</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Nombre</th>
+        <th>Email</th>
+        <th>Teléfono</th>
+        <th>Acción</th>
+      </tr>
+    </thead>
+    <tbody id="tabla-cuerpo">
+      <!-- Se inyectarán filas aquí -->
+    </tbody>
+  </table>
+
+  <script>
+    const formulario = document.getElementById('form-contacto');
+    const tablaCuerpo = document.getElementById('tabla-cuerpo');
+    const alertaError = document.getElementById('error-alert');
+
+    formulario.addEventListener('submit', (e) => {
+      // 1. Evitar la recarga automática de la página
+      e.preventDefault();
+
+      // 2. Extraer valores limpiando espacios
+      const nombreVal = document.getElementById('nombre').value.trim();
+      const emailVal = document.getElementById('email').value.trim();
+      const telefonoVal = document.getElementById('telefono').value.trim();
+
+      // 3. Validación básica de campos vacíos
+      if (!nombreVal || !emailVal || !telefonoVal) {
+        alertaError.style.display = "block";
+        return; // Detiene la ejecución
+      }
+
+      // Ocultar error si existía
+      alertaError.style.display = "none";
+
+      // 4. Crear elementos del DOM de forma segura (sin innerHTML para evitar inyección XSS)
+      const fila = document.createElement('tr');
+
+      const celdaNombre = document.createElement('td');
+      celdaNombre.textContent = nombreVal;
+
+      const celdaEmail = document.createElement('td');
+      celdaEmail.textContent = emailVal;
+
+      const celdaTelefono = document.createElement('td');
+      celdaTelefono.textContent = telefonoVal;
+
+      const celdaAccion = document.createElement('td');
+      const botonEliminar = document.createElement('button');
+      botonEliminar.textContent = "Eliminar";
+      botonEliminar.className = "btn-borrar";
+      
+      // 5. Vincular evento de borrado directo a la fila en el constructor del botón
+      botonEliminar.addEventListener('click', () => {
+        fila.remove(); // Remueve la fila entera del DOM
+      });
+
+      celdaAccion.appendChild(botonEliminar);
+
+      // Ensamblar la fila
+      fila.appendChild(celdaNombre);
+      fila.appendChild(celdaEmail);
+      fila.appendChild(celdaTelefono);
+      fila.appendChild(celdaAccion);
+
+      // Insertar en la tabla
+      tablaCuerpo.appendChild(fila);
+
+      // 6. Limpieza e indexación visual
+      formulario.reset();
+      document.getElementById('nombre').focus();
+    });
+  </script>
+</body>
+</html>

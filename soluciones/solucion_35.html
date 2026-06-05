@@ -1,0 +1,99 @@
+<!--
+  Solución - Ejercicio 35: Gestor de Estado Global (Patrón Store en Vanilla JS)
+  Guarda este archivo como .html y pruébalo en el navegador.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Store Global Vanilla JS</title>
+  <style>
+    body { font-family: sans-serif; display: flex; gap: 30px; padding: 40px; background-color: #f8fafc; }
+    .panel { background: white; padding: 25px; border-radius: 8px; flex: 1; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+    .btn-add { background-color: #3b82f6; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; }
+    .listado { list-style: none; padding: 0; }
+    .listado li { padding: 6px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; }
+    .badge { background: #10b981; color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.85em; }
+  </style>
+</head>
+<body>
+
+  <div class="panel">
+    <h3>Módulo Formulario (Componente A)</h3>
+    <p>Agrega productos al almacén global sin referenciar directamente a otros módulos visuales.</p>
+    <div style="display:flex; gap: 5px;">
+      <input type="text" id="nombre-prod" placeholder="Nombre de Producto...">
+      <button id="btn-registrar" class="btn-add">Añadir</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Módulo Almacén (Componente B)</h3>
+    <p>Suscrito al estado global. Actualiza su contenido automáticamente ante mutaciones en el Store.</p>
+    <h4>Productos Totales: <span id="contador-productos" class="badge">0</span></h4>
+    <ul id="lista-almacen" class="listado"></ul>
+  </div>
+
+  <script>
+    class Store {
+      constructor(estadoInicial = {}) {
+        this.estado = estadoInicial;
+        this.suscriptores = [];
+      }
+
+      suscribir(callback) {
+        this.suscriptores.push(callback);
+        return () => {
+          this.suscriptores = this.suscriptores.filter(sub => sub !== callback);
+        };
+      }
+
+      actualizarEstado(nuevoFragmentoEstado) {
+        this.estado = {
+          ...this.estado,
+          ...nuevoFragmentoEstado
+        };
+        this.suscriptores.forEach(callback => callback(this.estado));
+      }
+    }
+
+    const appStore = new Store({
+      productos: ["Ratón Gamer", "Teclado Mecánico"]
+    });
+
+    const inputProd = document.getElementById('nombre-prod');
+    const btnRegistrar = document.getElementById('btn-registrar');
+
+    btnRegistrar.addEventListener('click', () => {
+      const nombre = inputProd.value.trim();
+      if (!nombre) return;
+
+      const listaActual = appStore.estado.productos;
+      
+      appStore.actualizarEstado({
+        productos: [...listaActual, nombre]
+      });
+
+      inputProd.value = "";
+      inputProd.focus();
+    });
+
+    const txtContador = document.getElementById('contador-productos');
+    const listaUl = document.getElementById('lista-almacen');
+
+    function renderComponenteB(estadoGlobal) {
+      const prods = estadoGlobal.productos;
+      txtContador.textContent = prods.length;
+      listaUl.innerHTML = "";
+      prods.forEach(p => {
+        const li = document.createElement('li');
+        li.textContent = p;
+        listaUl.appendChild(li);
+      });
+    }
+
+    appStore.suscribir(renderComponenteB);
+    renderComponenteB(appStore.estado);
+  </script>
+</body>
+</html>

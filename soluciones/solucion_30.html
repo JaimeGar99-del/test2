@@ -1,0 +1,91 @@
+<!--
+  Solución - Ejercicio 30: Control de Flujo Asíncrono Continuo (Polling)
+  Guarda este archivo como .html y ejecútalo.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Métricas de Sistema (Polling)</title>
+  <style>
+    body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background-color: #f1f5f9; margin: 0; }
+    .card { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); text-align: center; width: 320px; }
+    .visor-cpu { font-size: 3em; font-weight: bold; color: #3b82f6; margin: 20px 0; transition: color 0.3s; }
+    .visor-cpu.alarma { color: #ef4444; }
+    .controles button { padding: 10px 15px; font-weight: bold; border: none; border-radius: 4px; cursor: pointer; margin: 5px; color: white; }
+    .btn-start { background-color: #10b981; }
+    .btn-stop { background-color: #ef4444; }
+    .estado-label { font-size: 0.85em; color: #64748b; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h3>Monitor de Recursos</h3>
+    <div id="estado-monitoreo" class="estado-label">Estado: Inactivo</div>
+    <div id="visor" class="visor-cpu">00%</div>
+    
+    <div class="controles">
+      <button id="btn-start" class="btn-start">Iniciar Monitoreo</button>
+      <button id="btn-stop" class="btn-stop">Pausar</button>
+    </div>
+  </div>
+
+  <script>
+    const visor = document.getElementById('visor');
+    const estadoLabel = document.getElementById('estado-monitoreo');
+    const btnStart = document.getElementById('btn-start');
+    const btnStop = document.getElementById('btn-stop');
+
+    let intervalId = null;
+    let activo = false;
+
+    async function consultarMetricasServidor() {
+      return new Promise((resolve) => {
+        setTimeout(() => {
+          const cpuPercent = Math.floor(Math.random() * (95 - 10 + 1)) + 10;
+          resolve(cpuPercent);
+        }, 300);
+      });
+    }
+
+    async function actualizarPantalla() {
+      const porcentaje = await consultarMetricasServidor();
+      visor.textContent = `${porcentaje}%`;
+      
+      if (porcentaje > 80) {
+        visor.classList.add('alarma');
+      } else {
+        visor.classList.remove('alarma');
+      }
+    }
+
+    function iniciarPolling() {
+      if (activo) return;
+
+      activo = true;
+      estadoLabel.textContent = "Estado: Monitoreando activo 🔄";
+      actualizarPantalla();
+
+      intervalId = setInterval(async () => {
+        await actualizarPantalla();
+      }, 3000);
+    }
+
+    function detenerPolling() {
+      if (!activo) return;
+
+      activo = false;
+      estadoLabel.textContent = "Estado: Pausado ⏸️";
+      
+      if (intervalId) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+    }
+
+    btnStart.addEventListener('click', iniciarPolling);
+    btnStop.addEventListener('click', detenerPolling);
+  </script>
+</body>
+</html>

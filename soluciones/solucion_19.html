@@ -1,0 +1,111 @@
+<!--
+  Solución - Ejercicio 19: Persistencia de Listas Complejas en localStorage
+  Guarda este archivo como .html y comprueba la retención de datos.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>CRUD Persistente con Map</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 30px; background-color: #eceff1; }
+    .contenedor { background: white; padding: 25px; border-radius: 6px; max-width: 450px; margin: 0 auto; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .form-tarea { display: flex; gap: 8px; margin-bottom: 20px; }
+    .form-tarea input { flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+    .form-tarea button { background-color: #16a085; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    .lista { list-style: none; padding: 0; }
+    .lista-item { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid #eee; }
+    .lista-item button { background-color: #c0392b; color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <div class="contenedor">
+    <h3>Lista de Tareas Persistente</h3>
+    
+    <div class="form-tarea">
+      <input type="text" id="input-tarea" placeholder="Agregar nueva tarea...">
+      <button id="btn-agregar">Añadir</button>
+    </div>
+
+    <ul id="lista-tareas" class="lista"></ul>
+  </div>
+
+  <script>
+    // 1. Instanciamos el Map de Tareas (id -> textoTarea)
+    let tareasMap = new Map();
+
+    const inputTarea = document.getElementById('input-tarea');
+    const btnAgregar = document.getElementById('btn-agregar');
+    const listaUl = document.getElementById('lista-tareas');
+
+    // 2. Funciones de Sincronización con localStorage
+    function guardarEnLocalStorage() {
+      // Convertimos el Map a Array de arrays [[id1, tarea1], [id2, tarea2]] para serializarlo a string
+      const arrayTuplas = [...tareasMap.entries()];
+      localStorage.setItem('tareas_persistentes', JSON.stringify(arrayTuplas));
+    }
+
+    function cargarDesdeLocalStorage() {
+      const datosRaw = localStorage.getItem('tareas_persistentes');
+      if (datosRaw) {
+        try {
+          const arrayTuplas = JSON.parse(datosRaw);
+          // El constructor de Map acepta arrays de tuplas [[clave, valor]]
+          tareasMap = new Map(arrayTuplas);
+        } catch (error) {
+          console.error("Error al parsear datos de almacenamiento:", error);
+          tareasMap = new Map();
+        }
+      }
+    }
+
+    // 3. Renderizar listado en el DOM
+    function renderizarTareas() {
+      listaUl.innerHTML = "";
+      
+      if (tareasMap.size === 0) {
+        listaUl.innerHTML = "<li style='color: #7f8c8d; text-align:center;'>No hay tareas pendientes</li>";
+        return;
+      }
+
+      tareasMap.forEach((texto, id) => {
+        const li = document.createElement('li');
+        li.className = "lista-item";
+        li.innerHTML = `
+          <span>${texto}</span>
+          <button onclick="eliminarTarea('${id}')">Eliminar</button>
+        `;
+        listaUl.appendChild(li);
+      });
+    }
+
+    // 4. Agregar Tarea
+    btnAgregar.addEventListener('click', () => {
+      const texto = inputTarea.value.trim();
+      if (!texto) return;
+
+      const idUnico = 'tar_' + Date.now(); // Genera un ID por marca de tiempo
+      tareasMap.set(idUnico, texto);
+
+      // Sincronizar y actualizar vista
+      guardarEnLocalStorage();
+      renderizarTareas();
+      
+      inputTarea.value = "";
+      inputTarea.focus();
+    });
+
+    // 5. Eliminar Tarea (se expone globalmente mediante window)
+    window.eliminarTarea = function(id) {
+      tareasMap.delete(id);
+      guardarEnLocalStorage();
+      renderizarTareas();
+    };
+
+    // Flujo inicial de arranque
+    cargarDesdeLocalStorage();
+    renderizarTareas();
+  </script>
+</body>
+</html>

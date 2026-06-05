@@ -1,0 +1,115 @@
+<!--
+  Solución - Ejercicio 18: Delegación de Eventos
+  Guarda este archivo como .html y pruébalo en el navegador.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Delegación de Eventos</title>
+  <style>
+    body { font-family: sans-serif; padding: 30px; background-color: #fafafa; }
+    .lista-tareas {
+      list-style: none;
+      padding: 0;
+      max-width: 450px;
+      margin: 20px 0;
+    }
+    .tarea-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: white;
+      padding: 12px;
+      border-radius: 4px;
+      border: 1px solid #ddd;
+      margin-bottom: 8px;
+    }
+    .tarea-item.completada span {
+      text-decoration: line-through;
+      color: #95a5a6;
+    }
+    .btn-eliminar {
+      background-color: #e74c3c;
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .btn-agregar {
+      padding: 8px 12px;
+      background-color: #2ecc71;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Mis Tareas de Estudio</h2>
+  <button class="btn-agregar" id="btn-nueva-tarea">+ Generar Tarea Dinámica</button>
+  
+  <!-- Contenedor Padre Único -->
+  <ul id="contenedor-tareas" class="lista-tareas">
+    <li class="tarea-item">
+      <label>
+        <input type="checkbox" class="chk-tarea">
+        <span>Estudiar variables de JS</span>
+      </label>
+      <button class="btn-eliminar">Eliminar</button>
+    </li>
+  </ul>
+
+  <script>
+    const contenedor = document.getElementById('contenedor-tareas');
+    const btnAgregar = document.getElementById('btn-nueva-tarea');
+    let contador = 1;
+
+    // 1. Agregar tareas dinámicas (sin añadir event listeners individuales)
+    btnAgregar.addEventListener('click', () => {
+      contador++;
+      const nuevoLi = document.createElement('li');
+      nuevoLi.className = "tarea-item";
+      nuevoLi.innerHTML = `
+        <label>
+          <input type="checkbox" class="chk-tarea">
+          <span>Estudiar Tema Adicional #${contador}</span>
+        </label>
+        <button class="btn-eliminar">Eliminar</button>
+      `;
+      contenedor.appendChild(nuevoLi);
+    });
+
+    // 2. DELEGACIÓN DE EVENTOS EN EL CONTENEDOR PADRE
+    contenedor.addEventListener('click', (e) => {
+      // e.target contiene la referencia del nodo exacto sobre el que se hizo clic.
+
+      // CASO A: Se pulsó el botón eliminar
+      if (e.target.classList.contains('btn-eliminar')) {
+        // Buscamos el elemento ancestro 'li' más cercano para borrarlo del DOM
+        const elementoTarea = e.target.closest('li');
+        if (elementoTarea) {
+          elementoTarea.remove();
+          console.log("Elemento eliminado usando delegación de eventos.");
+        }
+      }
+
+      // CASO B: Se pulsó el checkbox de completado
+      if (e.target.classList.contains('chk-tarea')) {
+        const elementoTarea = e.target.closest('li');
+        if (elementoTarea) {
+          // Alternamos la clase completada en el li según si el checkbox está marcado o no
+          if (e.target.checked) {
+            elementoTarea.classList.add('completada');
+          } else {
+            elementoTarea.classList.remove('completada');
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!--
+  Solución - Ejercicio 33: Rutas Protegidas y Roles en Enrutador SPA
+  Guarda este archivo como .html y pruébalo en el navegador.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Rutas Protegidas SPA</title>
+  <style>
+    body { font-family: sans-serif; background-color: #fafafa; margin: 0; }
+    nav { background-color: #2c3e50; padding: 15px; text-align: center; }
+    nav a { color: white; margin: 0 10px; text-decoration: none; font-weight: bold; }
+    nav a:hover { color: #1abc9c; }
+    .contenedor { max-width: 600px; margin: 40px auto; padding: 25px; background: white; border-radius: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+    .banner-session { background-color: #ecf0f1; padding: 10px; text-align: center; font-size: 0.9em; }
+    .btn-rol { padding: 6px 12px; margin: 5px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; color: white; }
+    .btn-admin { background-color: #9b59b6; }
+    .btn-user { background-color: #3498db; }
+    .btn-logout { background-color: #e74c3c; }
+  </style>
+</head>
+<body>
+
+  <div class="banner-session">
+    <span id="txt-sesion-actual">Sesión actual: Invitado (No autenticado)</span>
+    <button class="btn-rol btn-admin" onclick="iniciarSesionSimulada('admin')">Login como Admin</button>
+    <button class="btn-rol btn-user" onclick="iniciarSesionSimulada('user')">Login como User</button>
+    <button class="btn-rol btn-logout" onclick="cerrarSesionSimulada()">Salir</button>
+  </div>
+
+  <nav>
+    <a href="#/">Inicio (Público)</a>
+    <a href="#/privado">Privado (User/Admin)</a>
+    <a href="#/admin">Panel Admin (Solo Admin)</a>
+  </nav>
+
+  <div class="contenedor" id="vista-app">Cargando...</div>
+
+  <script>
+    let sesionUsuario = {
+      autenticado: false,
+      rol: 'invitado'
+    };
+
+    const rutasSPA = {
+      '#/': {
+        template: '<h2>Página de Inicio</h2><p>Esta vista es pública y accesible para cualquier visitante de la web.</p>',
+        requiereAuth: false
+      },
+      '#/privado': {
+        template: '<h2>Área Privada General</h2><p>Felicidades, estás autenticado. Vista compartida entre Users y Admins.</p>',
+        requiereAuth: true,
+        rolesPermitidos: ['user', 'admin']
+      },
+      '#/admin': {
+        template: '<h2>Dashboard de Administración Restringido</h2><p>⚠️ Solo los administradores con rol "admin" pueden gestionar configuraciones críticas aquí.</p>',
+        requiereAuth: true,
+        rolesPermitidos: ['admin']
+      },
+      '#/login-requerido': {
+        template: '<h2>Autenticación Requerida</h2><p style="color:#e74c3c;">Acceso bloqueado. Por favor, haz clic arriba en los botones de simulación de sesión para ingresar.</p>',
+        requiereAuth: false
+      }
+    };
+
+    const contenedorApp = document.getElementById('vista-app');
+    const txtSesion = document.getElementById('txt-sesion-actual');
+
+    function routerGuard() {
+      const hash = window.location.hash || '#/';
+      const ruta = rutasSPA[hash];
+
+      if (!ruta) {
+        contenedorApp.innerHTML = '<h2>404 - Ruta No Encontrada</h2>';
+        return;
+      }
+
+      if (ruta.requiereAuth) {
+        if (!sesionUsuario.autenticado) {
+          console.warn("Acceso rechazado: No autenticado. Redirigiendo...");
+          window.location.hash = '#/login-requerido';
+          return;
+        }
+
+        if (!ruta.rolesPermitidos.includes(sesionUsuario.rol)) {
+          console.error("Acceso denegado: Rol insuficiente.");
+          contenedorApp.innerHTML = `
+            <div style="text-align:center; padding:30px;">
+              <h2 style="color:#e74c3c;">🚫 Acceso Denegado</h2>
+              <p>Tu cuenta actual con rol <strong>"\${sesionUsuario.rol.toUpperCase()}"</strong> no tiene permisos de acceso para esta sección.</p>
+              <p>Se requiere rol: <strong>\${ruta.rolesPermitidos.join(', ').toUpperCase()}</strong></p>
+            </div>
+          `;
+          return;
+        }
+      }
+
+      contenedorApp.innerHTML = ruta.template;
+    }
+
+    window.iniciarSesionSimulada = function(rol) {
+      sesionUsuario.autenticado = true;
+      sesionUsuario.rol = rol;
+      txtSesion.textContent = `Sesión activa: ${rol.toUpperCase()} 🟢`;
+      routerGuard();
+    };
+
+    window.cerrarSesionSimulada = function() {
+      sesionUsuario.autenticado = false;
+      sesionUsuario.rol = 'invitado';
+      txtSesion.textContent = "Sesión actual: Invitado (No autenticado)";
+      window.location.hash = '#/';
+      routerGuard();
+    };
+
+    window.addEventListener('hashchange', routerGuard);
+    window.addEventListener('DOMContentLoaded', routerGuard);
+  </script>
+</body>
+</html>

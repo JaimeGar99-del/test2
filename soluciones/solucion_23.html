@@ -1,0 +1,139 @@
+<!--
+  Solución - Ejercicio 23: Filtrado y Búsqueda Multicriterio en Tiempo Real
+  Guarda este archivo como .html y pruébalo en tu navegador.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Buscador de Productos Avanzado</title>
+  <style>
+    body { font-family: sans-serif; background-color: #f7f9fa; padding: 30px; }
+    .filtro-panel {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 25px;
+      max-width: 600px;
+      margin: 0 auto 30px auto;
+      background: white;
+      padding: 15px;
+      border-radius: 6px;
+      border: 1px solid #ddd;
+    }
+    .filtro-panel input, .filtro-panel select {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 0.95em;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 20px;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    .producto-card {
+      background: white;
+      border: 1px solid #eee;
+      border-radius: 6px;
+      padding: 15px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+    .tag {
+      background-color: #e8f4fd;
+      color: #1d9bf0;
+      padding: 2px 8px;
+      font-size: 0.8em;
+      border-radius: 12px;
+      display: inline-block;
+      margin-top: 5px;
+    }
+    .precio { font-weight: bold; color: #2ecc71; margin-top: 10px; }
+  </style>
+</head>
+<body>
+
+  <h2 style="text-align: center;">Catálogo de Artículos</h2>
+
+  <!-- Panel de control de filtros -->
+  <div class="filtro-panel">
+    <input type="text" id="buscador-txt" placeholder="Escribe el nombre del artículo...">
+    <select id="select-cat">
+      <option value="todas">Todas las categorías</option>
+      <option value="electrónica">Electrónica</option>
+      <option value="accesorios">Accesorios</option>
+      <option value="libros">Libros</option>
+    </select>
+  </div>
+
+  <!-- Grid visual -->
+  <div id="grid-productos" class="grid"></div>
+
+  <script>
+    // 1. Catálogo inicial de datos
+    const catalogo = [
+      { nombre: "Smartwatch Deportivo", categoria: "electrónica", precio: 120.00 },
+      { nombre: "Auriculares Inalámbricos", categoria: "accesorios", precio: 59.90 },
+      { nombre: "Introducción a JavaScript", categoria: "libros", precio: 29.99 },
+      { nombre: "Teclado Bluetooth Slim", categoria: "accesorios", precio: 45.00 },
+      { nombre: "Cámara de Acción 4K", categoria: "electrónica", precio: 180.00 },
+      { nombre: "Patrones de Diseño de Software", categoria: "libros", precio: 39.50 }
+    ];
+
+    const buscadorTxt = document.getElementById('buscador-txt');
+    const selectCat = document.getElementById('select-cat');
+    const grid = document.getElementById('grid-productos');
+
+    // 2. Función de Renderizado General
+    function renderizar(lista) {
+      grid.innerHTML = "";
+      
+      if (lista.length === 0) {
+        grid.innerHTML = "<p style='grid-column: 1/-1; text-align:center; color:#7f8c8d;'>No se encontraron productos coincidentes.</p>";
+        return;
+      }
+
+      lista.forEach(prod => {
+        const card = document.createElement('div');
+        card.className = "producto-card";
+        card.innerHTML = `
+          <h3>${prod.nombre}</h3>
+          <span class="tag">${prod.categoria}</span>
+          <div class="precio">$${prod.precio.toFixed(2)}</div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // 3. Lógica de Filtrado Combinado (Multicriterio)
+    function filtrarCatalogo() {
+      const busqueda = buscadorTxt.value.toLowerCase().trim();
+      const categoria = selectCat.value;
+
+      // Aplicamos filtros lógicos cruzados en una sola lectura
+      const filtrados = catalogo.filter(prod => {
+        // Criterio A: Comparar por nombre
+        const coincideNombre = prod.nombre.toLowerCase().includes(busqueda);
+        
+        // Criterio B: Comparar por categoría
+        const coincideCategoria = (categoria === 'todas' || prod.categoria === categoria);
+
+        // Retorna verdadero únicamente si ambas condiciones se cumplen
+        return coincideNombre && coincideCategoria;
+      });
+
+      renderizar(filtrados);
+    }
+
+    // 4. Escucha de Eventos en tiempo real
+    buscadorTxt.addEventListener('input', filtrarCatalogo);
+    selectCat.addEventListener('change', filtrarCatalogo);
+
+    // Carga inicial
+    renderizar(catalogo);
+  </script>
+</body>
+</html>

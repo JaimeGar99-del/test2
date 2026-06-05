@@ -1,0 +1,118 @@
+<!--
+  Solución - Ejercicio 49: Control de Errores Global y Resiliencia de la SPA
+  Guarda este archivo como .html y ejecútalo. Haz clic en los botones para simular caídas del sistema.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Resiliencia ante Fallos Globales</title>
+  <style>
+    body { font-family: sans-serif; background-color: #f1f5f9; padding: 40px; margin: 0; }
+    .card { background: white; padding: 25px; border-radius: 8px; max-width: 500px; margin: 0 auto; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+    .btn-dangerous { background-color: #ef4444; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-weight: bold; margin: 5px; }
+    
+    /* MODAL DE CRASH (ESTILOS PANTALLA COMPLETA) */
+    #modal-crash {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background-color: #1e293b; color: #f1f5f9;
+      display: none; flex-direction: column; justify-content: center; align-items: center;
+      z-index: 9999; text-align: center; padding: 20px; box-sizing: border-box;
+    }
+    .panel-crash { max-width: 500px; background: #0f172a; padding: 30px; border-radius: 8px; border: 1px solid #334155; }
+    .detalles-error { background: #1e293b; color: #f87171; padding: 10px; border-radius: 4px; font-family: monospace; text-align: left; font-size: 0.9em; margin-bottom: 20px; overflow-x: auto; }
+    .btn-restore { background: #10b981; color: white; border: none; padding: 12px 20px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 1em; }
+  </style>
+</head>
+<body>
+
+  <!-- Modal de Alerta de Colapso (Crash Modal) -->
+  <div id="modal-crash">
+    <div class="panel-crash">
+      <h2 style="color: #ef4444; margin: 0 0 10px 0;">🔌 Algo salió mal</h2>
+      <p>La aplicación ha experimentado un fallo crítico inesperado. Detalles técnicos:</p>
+      
+      <!-- Espacio donde inyectaremos la excepción -->
+      <div id="error-diagnostico" class="detalles-error"></div>
+      
+      <button class="btn-restore" onclick="restablecerAplicacion()">🔄 Restablecer y Cargar Inicio</button>
+    </div>
+  </div>
+
+  <!-- Contenedor Principal de la Aplicación -->
+  <div id="app-principal" class="card">
+    <h2>Consola de Gestión Operativa</h2>
+    <p>Haz clic en los botones para disparar excepciones no capturadas y probar la resiliencia del sistema.</p>
+    
+    <button class="btn-dangerous" onclick="simularErrorSintaxisJS()">Simular Error JS Interno</button>
+    <button class="btn-dangerous" style="background-color: #f59e0b;" onclick="simularRechazoPromesa()">Simular Promesa sin Catch</button>
+  </div>
+
+  <script>
+    // === EXPLICACIÓN DE LA LÓGICA Y ARQUITECTURA ===
+    // 1. Se registran 'window.addEventListener("error")' y 'unhandledrejection'.
+    //    Cualquier error de ejecución (como invocar variables inexistentes) o fallo
+    //    asíncrono de promesas que no se capturó via try-catch cae en estos listeners.
+    // 2. El modal de crash bloquea la vista del DOM inyectando los detalles del error.
+    // 3. 'restablecerAplicacion()' limpia configuraciones locales corruptas y recarga
+    //    la SPA devolviendo al usuario a un estado consistente, evitando pantallas en blanco permanentes.
+
+    const modalCrash = document.getElementById('modal-crash');
+    const panelApp = document.getElementById('app-principal');
+    const diagnostico = document.getElementById('error-diagnostico');
+
+    // 1. CAPTURA DE ERRORES DE EJECUCIÓN SÍNCRONOS
+    window.addEventListener('error', (evento) => {
+      // Evita que el error se propague por consola por defecto si lo deseamos
+      evento.preventDefault(); 
+      desplegarAlertaCrash(`Error de ejecución: ${evento.message} en línea ${evento.lineno}`);
+    });
+
+    // 2. CAPTURA DE PROMESAS RECHAZADAS NO CAPTURADAS (ASÍNCRONAS)
+    window.addEventListener('unhandledrejection', (evento) => {
+      evento.preventDefault();
+      // El motivo del rechazo está en evento.reason
+      desplegarAlertaCrash(`Promesa rechazada no controlada: ${evento.reason.message || evento.reason}`);
+    });
+
+    // 3. MOSTRAR PANTALLA ROBUSTA DE ERROR
+    function desplegarAlertaCrash(mensajeError) {
+      console.error("🚨 [SISTEMA CAPTURA GLOBAL] Crash detectado:", mensajeError);
+      
+      // Mostrar modal y ocultar contenedor principal
+      panelApp.style.display = "none";
+      modalCrash.style.display = "flex";
+
+      diagnostico.textContent = mensajeError;
+    }
+
+    // 4. RESTAURAR LA APLICACIÓN (MECANISMO DE RESILIENCIA)
+    window.restablecerAplicacion = function() {
+      console.log("Restableciendo almacenamiento local y reiniciando app...");
+      
+      // Opcional: Limpiar credenciales corruptas
+      localStorage.clear();
+      sessionStorage.clear();
+
+      // Recargar la app a la ruta segura
+      window.location.hash = "#/";
+      window.location.reload(); // Recarga física del documento
+    };
+
+    // === SIMULACIONES DE ERROR ===
+    window.simularErrorSintaxisJS = function() {
+      // Invocamos una variable que no existe de forma intencional
+      console.log(variableInexistenteDePrueba.propiedad);
+    };
+
+    window.simularRechazoPromesa = function() {
+      // Lanzamos promesa que falla pero omitimos declarar un bloque .catch()
+      new Promise((resolve, reject) => {
+        setTimeout(() => {
+          reject(new Error("Fallo de timeout en conexión externa de API"));
+        }, 300);
+      });
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!--
+  Solución - Ejercicio 24: Animaciones y Transiciones Dinámicas en el DOM
+  Guarda este archivo como .html y comprueba la fluidez visual.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Transiciones en el DOM</title>
+  <style>
+    body { font-family: sans-serif; background-color: #fafafa; padding: 40px; }
+    .contenedor { max-width: 400px; margin: 0 auto; }
+    .entrada-caja { display: flex; gap: 8px; margin-bottom: 20px; }
+    .entrada-caja input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 4px; }
+    .entrada-caja button { padding: 10px 15px; border: none; background-color: #8e44ad; color: white; font-weight: bold; border-radius: 4px; cursor: pointer; }
+    
+    .lista { list-style: none; padding: 0; }
+    
+    /* ESTILOS DE TRANSICIÓN CSS */
+    .recordatorio-item {
+      background: white;
+      border: 1px solid #ddd;
+      padding: 15px;
+      margin-bottom: 10px;
+      border-radius: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      
+      /* Definición de la animación de transición */
+      transition: opacity 0.3s ease, transform 0.3s ease, max-height 0.3s ease, margin 0.3s ease, padding 0.3s ease;
+      
+      /* Estado Inicial de Entrada (Oculto) */
+      opacity: 0;
+      transform: translateY(-10px);
+      max-height: 0;
+      padding: 0 15px; /* Altura colapsada */
+      margin-bottom: 0;
+      overflow: hidden;
+    }
+
+    /* Estado Final de Entrada (Visible) */
+    .recordatorio-item.visible {
+      opacity: 1;
+      transform: translateY(0);
+      max-height: 80px; /* Altura suficiente */
+      padding: 15px;
+      margin-bottom: 10px;
+    }
+
+    /* Estado de Salida (Colapsando) */
+    .recordatorio-item.removido {
+      opacity: 0;
+      transform: scale(0.9);
+      max-height: 0;
+      padding: 0 15px;
+      margin-bottom: 0;
+    }
+
+    .btn-del {
+      background-color: #e74c3c;
+      color: white;
+      border: none;
+      padding: 4px 8px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="contenedor">
+    <h2>Recordatorios Dinámicos</h2>
+    <div class="entrada-caja">
+      <input type="text" id="input-nota" placeholder="Escribe un recordatorio...">
+      <button id="btn-add">Añadir</button>
+    </div>
+    
+    <ul id="lista-recordatorios" class="lista"></ul>
+  </div>
+
+  <script>
+    const input = document.getElementById('input-nota');
+    const btnAdd = document.getElementById('btn-add');
+    const lista = document.getElementById('lista-recordatorios');
+
+    // 1. Agregar Elemento con Animación de Entrada
+    btnAdd.addEventListener('click', () => {
+      const texto = input.value.trim();
+      if (!texto) return;
+
+      const li = document.createElement('li');
+      li.className = "recordatorio-item"; // Posee opacidad 0 por defecto
+      li.innerHTML = `
+        <span>${texto}</span>
+        <button class="btn-del">Hecho</button>
+      `;
+
+      // Insertar en la lista
+      lista.appendChild(li);
+
+      // Usar setTimeout con 10ms permite al navegador registrar la inserción física
+      // antes de aplicar la clase que dispara la transición CSS.
+      setTimeout(() => {
+        li.classList.add('visible');
+      }, 10);
+
+      input.value = "";
+      input.focus();
+    });
+
+    // 2. Delegación de Eventos para Animación de Salida Segura
+    lista.addEventListener('click', (e) => {
+      if (e.target.classList.contains('btn-del')) {
+        const item = e.target.closest('li');
+        if (!item) return;
+
+        // Disparar animación de salida colapsando estilos
+        item.classList.remove('visible');
+        item.classList.add('removido');
+
+        // Escuchar la finalización de las transiciones CSS
+        item.addEventListener('transitionend', function handler(event) {
+          // Nos aseguramos de actuar solo en la propiedad principal modificada (ej. opacity o max-height)
+          if (event.propertyName === 'max-height') {
+            item.remove(); // Remoción final del árbol del DOM
+            console.log("Nodo eliminado físicamente al terminar la animación.");
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>

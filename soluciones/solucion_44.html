@@ -1,0 +1,137 @@
+<!--
+  Solución - Ejercicio 44: Autenticación con JWT Simulado y Auto-Logout
+  Guarda este archivo como .html y ejecútalo. Deja de mover el cursor durante 5 segundos para ver el logout.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Sesión Segura y Auto-Logout</title>
+  <style>
+    body { font-family: sans-serif; background-color: #f1f5f9; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+    .card { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); width: 380px; text-align: center; }
+    button { padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; color: white; margin-top: 15px; }
+    .btn-login { background-color: #3b82f6; width: 100%; }
+    .btn-logout { background-color: #ef4444; }
+    .oculto { display: none; }
+    .temporizador { font-size: 1.5em; font-weight: bold; color: #ef4444; margin: 15px 0; }
+  </style>
+</head>
+<body>
+
+  <!-- Vista Login -->
+  <div id="panel-login" class="card">
+    <h3>Iniciar Sesión Bancaria</h3>
+    <input type="text" id="usr" placeholder="Usuario" style="width:100%; padding:10px; margin-bottom:10px; box-sizing:border-box;">
+    <button class="btn-login" onclick="login()">Ingresar Seguro</button>
+  </div>
+
+  <!-- Vista Dashboard Privado -->
+  <div id="panel-privado" class="card oculto">
+    <h3>Panel Bancario Seguro</h3>
+    <p>Sesión protegida por inactividad.</p>
+    <div style="background:#f8fafc; padding:10px; border-radius:4px; margin: 15px 0;">
+      <p style="margin:0; font-size:0.85em; color:#64748b;">El sistema se cerrará si no hay movimiento en:</p>
+      <div id="visor-tiempo" class="temporizador">5s</div>
+    </div>
+    <button class="btn-logout" onclick="logout(false)">Cerrar Sesión</button>
+  </div>
+
+  <script>
+    // === EXPLICACIÓN DE LA LÓGICA Y ARQUITECTURA ===
+    // 1. InactivityMonitor implementa la lógica de monitorización de usuario.
+    // 2. Al autenticarse, se activa el monitor escuchando eventos globales.
+    // 3. Cada vez que el usuario mueve el mouse o escribe, se llama a 'resetearTimer()'.
+    //    Esto borra el temporizador en cola ('clearTimeout') y programa uno nuevo de 5 segundos.
+    // 4. Si el tiempo expira, 'logout(true)' destruye el token en sessionStorage y bloquea el DOM.
+    //    Esta arquitectura "Offline-First de seguridad" garantiza que la sesión del cliente
+    //    se invalide aunque no haya comunicación de red en ese instante.
+
+    let tokenSesion = null;
+    let timeoutInactividad = null;
+    let intervalContador = null;
+    let tiempoRestante = 5;
+
+    const panelLogin = document.getElementById('panel-login');
+    const panelPrivado = document.getElementById('panel-privado');
+    const visorTiempo = document.getElementById('visor-tiempo');
+
+    // Monitor de eventos de inactividad
+    const eventosUsuario = ['mousemove', 'keypress', 'click', 'scroll'];
+
+    function resetearTimerInactividad() {
+      // 1. Reiniciamos el contador visual
+      tiempoRestante = 5;
+      visorTiempo.textContent = tiempoRestante + "s";
+
+      // 2. Limpiamos el timer asíncrono activo
+      if (timeoutInactividad) {
+        clearTimeout(timeoutInactividad);
+      }
+
+      // 3. Programamos el Auto-Logout tras 5 segundos
+      timeoutInactividad = setTimeout(() => {
+        logout(true); // Expirado por inactividad
+      }, 5000);
+    }
+
+    // Intervalo de decremento visual en pantalla
+    function iniciarContadorVisual() {
+      if (intervalContador) clearInterval(intervalContador);
+      
+      intervalContador = setInterval(() => {
+        if (tiempoRestante > 1) {
+          tiempoRestante--;
+          visorTiempo.textContent = tiempoRestante + "s";
+        }
+      }, 1000);
+    }
+
+    // Iniciar Sesión
+    function login() {
+      const usuario = document.getElementById('usr').value.trim() || "Usuario Seguro";
+      
+      tokenSesion = "jwt_banco_token_" + Math.random().toString(36).substring(7);
+      sessionStorage.setItem('jwt_token', tokenSesion);
+
+      // Mostrar dashboard
+      panelLogin.classList.add('oculto');
+      panelPrivado.classList.remove('oculto');
+
+      // Activar monitores de eventos globales de usuario
+      eventosUsuario.forEach(evt => {
+        window.addEventListener(evt, resetearTimerInactividad);
+      });
+
+      resetearTimerInactividad();
+      iniciarContadorVisual();
+      console.log("[SESIÓN] Monitor de inactividad inicializado.");
+    }
+
+    // Cierre de sesión (manual o automático)
+    function logout(porInactividad = false) {
+      // 1. Destrucción de credenciales y timers
+      sessionStorage.removeItem('jwt_token');
+      tokenSesion = null;
+
+      if (timeoutInactividad) clearTimeout(timeoutInactividad);
+      if (intervalContador) clearInterval(intervalContador);
+
+      // 2. Liberación de listeners de interacción global para optimizar memoria
+      eventosUsuario.forEach(evt => {
+        window.removeEventListener(evt, resetearTimerInactividad);
+      });
+
+      // 3. Transición visual en el DOM
+      panelPrivado.classList.add('oculto');
+      panelLogin.classList.remove('oculto');
+
+      if (porInactividad) {
+        alert("🔐 Tu sesión ha sido cerrada automáticamente debido a inactividad.");
+      } else {
+        alert("Sesión finalizada correctamente.");
+      }
+    }
+  </script>
+</body>
+</html>

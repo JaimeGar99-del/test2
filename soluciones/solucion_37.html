@@ -1,0 +1,111 @@
+<!--
+  Solución - Ejercicio 37: Control Global de Peticiones con Interceptores de Axios
+  Guarda este archivo como .html y ejecútalo.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Interceptores de Axios</title>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <style>
+    body { font-family: sans-serif; background-color: #fafafa; padding: 40px; }
+    .panel { background: white; padding: 25px; border-radius: 8px; max-width: 500px; margin: 0 auto; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+    button { padding: 10px 15px; margin: 5px 0; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; color: white; }
+    .btn-action { background-color: #3b82f6; }
+    .consola { background: #1e1e1e; color: #ff9f1c; padding: 15px; border-radius: 4px; font-family: monospace; font-size: 0.9em; margin-top: 15px; min-height: 100px; }
+  </style>
+</head>
+<body>
+
+  <div class="panel">
+    <h3>Control de Interceptores en Red (Axios)</h3>
+    <p>Simulamos flujos de red inyectando headers y capturando respuestas fallidas globales.</p>
+    
+    <button class="btn-action" onclick="configurarTokenSimulado()">1. Inyectar Token en Session</button>
+    <button class="btn-action" style="background-color: #10b981;" onclick="realizarLlamadaExitosa()">2. Consultar Recurso</button>
+    <button class="btn-action" style="background-color: #ef4444;" onclick="realizarLlamadaFallida401()">3. Simular error 401</button>
+    
+    <div id="consola-HTTP" class="consola">Esperando acciones de simulación...</div>
+  </div>
+
+  <script>
+    const consola = document.getElementById('consola-HTTP');
+
+    const clienteHttp = axios.create({
+      baseURL: 'https://jsonplaceholder.typicode.com'
+    });
+
+    clienteHttp.interceptors.request.use(
+      (config) => {
+        const token = sessionStorage.getItem('token_jwt_demo');
+        
+        if (token) {
+          config.headers['Authorization'] = `Bearer ${token}`;
+          imprimirLog(`[REQUEST] Header 'Authorization: Bearer ${token}' inyectado automáticamente.`);
+        } else {
+          imprimirLog("[REQUEST] Petición sin token en sessionStorage.");
+        }
+        return config;
+      },
+      (error) => {
+        return Promise.reject(error);
+      }
+    );
+
+    clienteHttp.interceptors.response.use(
+      (response) => {
+        imprimirLog(`[RESPONSE] Petición exitosa recibida. Status: ${response.status}`);
+        return response;
+      },
+      (error) => {
+        if (error.response) {
+          const status = error.response.status;
+          
+          if (status === 401) {
+            imprimirLog(`🚨 [ERROR 401] No autorizado interceptado globalmente. Limpiando credenciales y redirigiendo...`);
+            sessionStorage.removeItem('token_jwt_demo');
+          } else {
+            imprimirLog(`[RESPONSE ERROR] Fallo con status: ${status}`);
+          }
+        } else {
+          imprimirLog("[RESPONSE ERROR] Fallo físico de conexión.");
+        }
+        return Promise.reject(error);
+      }
+    );
+
+    window.configurarTokenSimulado = function() {
+      sessionStorage.setItem('token_jwt_demo', 'mi_token_secreto_12345');
+      imprimirLog("Token guardado en sessionStorage.");
+    };
+
+    window.realizarLlamadaExitosa = async function() {
+      try {
+        await clienteHttp.get('/posts/1');
+      } catch (e) {
+      }
+    };
+
+    window.realizarLlamadaFallida401 = async function() {
+      try {
+        await clienteHttp.get('/posts/1', {
+          transformRequest: [(data, headers) => {
+            const errorFicticio = new Error();
+            errorFicticio.response = { status: 401, data: "Unauthorized" };
+            throw errorFicticio;
+          }]
+        });
+      } catch (e) {
+      }
+    };
+
+    function imprimirLog(texto) {
+      if (consola.textContent.includes("Esperando acciones")) {
+        consola.innerHTML = "";
+      }
+      consola.innerHTML += texto + "<br>";
+    }
+  </script>
+</body>
+</html>
